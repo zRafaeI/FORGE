@@ -1,12 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronLeft, ChevronRight, Copy, PenLine } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, Copy, PenLine, Share2 } from "lucide-react";
 import { VERSES_SOURCE } from "@/lib/content/verses";
 import { addDays, formatLongDate } from "@/lib/logic/dates";
 import { verseFor } from "@/lib/logic/faith";
 import { Button, IconButton } from "@/components/ui/button";
 import { useToast } from "@/components/ui/feedback";
+import { ShareVerseDialog } from "./share-verse";
 
 /** Quantos dias para trás é possível rever. */
 const HISTORY_DAYS = 6;
@@ -19,6 +20,7 @@ export function VerseOfDay({ today, onMeditate }: { today: string; onMeditate: (
   const toast = useToast();
   const [offset, setOffset] = useState(0);
   const [copied, setCopied] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const date = addDays(today, -offset);
   const verse = verseFor(date);
 
@@ -32,11 +34,13 @@ export function VerseOfDay({ today, onMeditate }: { today: string; onMeditate: (
     }
   }
 
+  const heading = offset === 0 ? "Versículo do dia" : offset === 1 ? "Versículo de ontem" : `Versículo de ${formatLongDate(date).toLowerCase()}`;
+
   return (
     <section aria-labelledby="verse-title" className="mb-12">
       <div className="mb-5 flex items-center justify-between gap-3">
         <h2 id="verse-title" className="text-sm text-muted">
-          {offset === 0 ? "Versículo do dia" : offset === 1 ? "Versículo de ontem" : `Versículo de ${formatLongDate(date).toLowerCase()}`}
+          {heading}
         </h2>
         <div className="flex items-center">
           <IconButton label="Versículo do dia anterior" onClick={() => setOffset((o) => o + 1)} disabled={offset >= HISTORY_DAYS} className="disabled:opacity-30">
@@ -59,10 +63,15 @@ export function VerseOfDay({ today, onMeditate }: { today: string; onMeditate: (
         <Button size="sm" variant="secondary" icon={<PenLine size={14} />} onClick={() => onMeditate(verse.ref, date)}>
           Meditar e registrar
         </Button>
+        <Button size="sm" variant="secondary" icon={<Share2 size={14} />} onClick={() => setSharing(true)}>
+          Compartilhar
+        </Button>
         <Button size="sm" variant="ghost" icon={copied ? <Check size={14} /> : <Copy size={14} />} onClick={() => void copy()}>
           {copied ? "Copiado" : "Copiar"}
         </Button>
       </div>
+
+      <ShareVerseDialog verse={verse} label={offset === 0 ? "Versículo do dia" : formatLongDate(date)} open={sharing} onClose={() => setSharing(false)} />
 
       <p className="mt-5 text-[11px] leading-relaxed text-faint">
         Texto:{" "}
