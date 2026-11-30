@@ -21,6 +21,7 @@ import { Field, Input, Toggle } from "@/components/ui/form";
 import { useToast } from "@/components/ui/feedback";
 import { supabaseConfigured } from "@/lib/data/supabase-client";
 import { DailyReminderSettings } from "@/features/reminders/daily-reminder";
+import { AppearanceSettings } from "@/features/appearance/appearance-settings";
 
 export function SettingsPage() {
   const { data, update, exportJson, importJson, reset, syncStatus } = useForge();
@@ -127,7 +128,7 @@ export function SettingsPage() {
               type="checkbox"
               checked={faith}
               onChange={(e) => setFaith(e.target.checked)}
-              className="mt-0.5 size-4 accent-[#0CD56F]"
+              className="mt-0.5 size-4 accent-accent"
             />
             <span>
               <span className="block text-sm">Usar a seção Fé e propósito</span>
@@ -142,6 +143,8 @@ export function SettingsPage() {
             </Button>
           </div>
         </form>
+        <AppearanceSettings />
+
         {supabaseConfigured && (
           <section className="flex flex-col gap-6" aria-labelledby="reminders-title">
             <h2 id="reminders-title" className="type-title text-[15px]">
@@ -187,7 +190,7 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={openFeedback}
-              className="surface group flex items-center gap-4 rounded-lg p-5 text-left transition-colors hover:border-[#1d5a45]"
+              className="surface group flex items-center gap-4 rounded-lg p-5 text-left transition-colors hover:border-line-strong"
             >
               <MessageSquarePlus size={20} className="shrink-0 text-accent" aria-hidden />
               <div className="min-w-0 flex-1 text-sm leading-relaxed">
@@ -197,7 +200,7 @@ export function SettingsPage() {
               <ChevronRight size={17} className="shrink-0 text-faint transition-colors group-hover:text-ink" aria-hidden />
             </button>
           )}
-          <Link href="/privacidade" className="surface group flex items-center gap-4 rounded-lg p-5 transition-colors hover:border-[#1d5a45]">
+          <Link href="/privacidade" className="surface group flex items-center gap-4 rounded-lg p-5 transition-colors hover:border-line-strong">
             <ShieldCheck size={20} className="shrink-0 text-accent" aria-hidden />
             <div className="min-w-0 flex-1 text-sm leading-relaxed">
               <p>Privacidade</p>
@@ -205,7 +208,7 @@ export function SettingsPage() {
             </div>
             <ChevronRight size={17} className="shrink-0 text-faint transition-colors group-hover:text-ink" aria-hidden />
           </Link>
-          <Link href="/apoiar" className="surface group flex items-center gap-4 rounded-lg p-5 transition-colors hover:border-[#1d5a45]">
+          <Link href="/apoiar" className="surface group flex items-center gap-4 rounded-lg p-5 transition-colors hover:border-line-strong">
             <Heart size={20} className="shrink-0 text-accent" aria-hidden />
             <div className="min-w-0 flex-1 text-sm leading-relaxed">
               <p>Apoiar o FORGE</p>

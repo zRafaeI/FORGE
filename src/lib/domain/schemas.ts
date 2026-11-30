@@ -400,6 +400,8 @@ const forgeDataV4 = z.object({
   finance: financeSchema,
   challenges: challengesSchema.optional(),
   dailyReminder: z.object({ enabled: z.boolean(), time }).optional(),
+  appearance: z.object({ theme: z.enum(["forge", "shine"]), mode: z.enum(["light", "dark", "system"]) }).optional(),
+  referral: z.object({ partner: z.string().trim().min(1).max(60), at: z.string().max(40) }).optional(),
 });
 const forgeDataV3 = z.object({ ...forgeDataV2Shape, schemaVersion: z.literal(3), study: studySchema, nutrition: nutritionSchema });
 const forgeDataV2 = z.object(forgeDataV2Shape);

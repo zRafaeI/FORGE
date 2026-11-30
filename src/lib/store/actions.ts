@@ -10,6 +10,7 @@ import type {
   CheckStatus,
   DateKey,
   DailyReminder,
+  AppearancePref,
   ForgeData,
   Habit,
   ItemKind,
@@ -583,4 +584,14 @@ export function setChallengePhoto(data: ForgeData, id: string, date: DateKey, pa
 
 export function setDailyReminder(data: ForgeData, reminder: DailyReminder): ForgeData {
   return { ...data, dailyReminder: { enabled: reminder.enabled, time: reminder.time } };
+}
+
+export function setAppearance(data: ForgeData, appearance: AppearancePref): ForgeData {
+  return { ...data, appearance: { theme: appearance.theme, mode: appearance.mode } };
+}
+
+/** Guarda a parceira que trouxe a pessoa. Só a primeira conta: links depois não trocam. */
+export function setReferral(data: ForgeData, partner: string, at: string): ForgeData {
+  if (data.referral) return data;
+  return { ...data, referral: { partner, at } };
 }

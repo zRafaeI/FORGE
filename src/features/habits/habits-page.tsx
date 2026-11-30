@@ -170,8 +170,8 @@ function HabitCard({
             className={cn(
               "aspect-square rounded-[4px] transition-colors",
               i < DAYS - 14 && "hidden sm:block",
-              state === "done" && "bg-accent hover:bg-[#3ae38b]",
-              state === "rest" && "bg-surface-3 bg-[repeating-linear-gradient(135deg,transparent_0_3px,rgb(255_255_255/0.06)_3px_5px)] hover:bg-[#333b33]",
+              state === "done" && "bg-accent hover:bg-accent-hi",
+              state === "rest" && "bg-surface-3 bg-[repeating-linear-gradient(135deg,transparent_0_3px,color-mix(in_oklab,var(--color-ink)_8%,transparent)_3px_5px)] hover:bg-line",
               state === "miss" && "bg-surface-2 hover:bg-surface-3",
               state === "open" && "border border-dashed border-accent-deep bg-transparent hover:bg-surface-2",
               state === "off" && "cursor-default bg-transparent",
@@ -206,7 +206,7 @@ function Stat({ label, value, icon, align = "right" }: { label: string; value: s
 function Legend() {
   const items: [string, string][] = [
     ["bg-accent", "Concluído"],
-    ["bg-surface-3 bg-[repeating-linear-gradient(135deg,transparent_0_3px,rgb(255_255_255/0.06)_3px_5px)]", "Descanso"],
+    ["bg-surface-3 bg-[repeating-linear-gradient(135deg,transparent_0_3px,color-mix(in_oklab,var(--color-ink)_8%,transparent)_3px_5px)]", "Descanso"],
     ["bg-surface-2", "Sem registro"],
   ];
   return (

@@ -116,7 +116,7 @@ function FaithContent({ today }: { today: string }) {
               >
                 <span
                   aria-hidden
-                  className={done ? "flex size-5 items-center justify-center rounded-full bg-accent text-bg" : "flex size-5 items-center justify-center rounded-full border border-line text-faint group-hover:text-accent"}
+                  className={done ? "flex size-5 items-center justify-center rounded-full bg-accent text-on-accent" : "flex size-5 items-center justify-center rounded-full border border-line text-faint group-hover:text-accent"}
                 >
                   {done ? <Check size={12} strokeWidth={3} /> : <Plus size={12} />}
                 </span>

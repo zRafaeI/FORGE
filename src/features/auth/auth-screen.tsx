@@ -204,7 +204,7 @@ export function AuthScreen() {
           </Field>
         )}
         {errors.form && (
-          <p role="alert" className="rounded-md border border-[#55392f] bg-[#2a201c] px-3.5 py-2.5 text-sm text-[#f0cfc3]">
+          <p role="alert" className="rounded-md border border-danger-line bg-danger-bg px-3.5 py-2.5 text-sm text-danger-ink">
             {errors.form}
           </p>
         )}

@@ -48,7 +48,7 @@ export function Dialog({
       }}
       aria-labelledby="dialog-title"
       className={cn(
-        "m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-hidden rounded-t-lg border border-line bg-surface p-0 text-ink shadow-[0_30px_80px_-20px_rgb(0_0_0/0.7)] backdrop:bg-black/60 backdrop:backdrop-blur-[2px]",
+        "m-0 mt-auto max-h-[92dvh] w-full max-w-none overflow-hidden rounded-t-lg border border-line bg-surface p-0 text-ink shadow-[0_30px_80px_-20px_color-mix(in_oklab,var(--color-shade)_70%,transparent)] backdrop:bg-black/60 backdrop:backdrop-blur-[2px]",
         "sm:m-auto sm:rounded-lg",
         size === "sm" ? "sm:max-w-md" : "sm:max-w-xl",
         open && "animate-in",

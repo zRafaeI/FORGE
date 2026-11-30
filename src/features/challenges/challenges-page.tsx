@@ -230,7 +230,7 @@ function ChallengeView({ challenge: c, data, today }: { challenge: JoinedChallen
                     }`}
                     className={cn(
                       "flex aspect-square w-full items-center justify-center rounded-md border text-[13px] tabular-nums transition-colors",
-                      d.state === "complete" && "border-accent bg-accent text-bg",
+                      d.state === "complete" && "border-accent bg-accent text-on-accent",
                       d.state === "partial" && "border-accent/50 bg-accent-deep/35 text-ink",
                       d.state === "today" && "border-ink/70 text-ink",
                       d.state === "empty" && "border-line bg-surface text-faint",
@@ -303,7 +303,7 @@ function DayChecklist({ challenge: c, data, day, today }: { challenge: JoinedCha
                 onClick={() => update((d) => setChallengeCheck(d, c.id, day, task.id, !done))}
                 className={cn(
                   "flex size-7 shrink-0 items-center justify-center rounded-md border transition-colors",
-                  done ? "border-accent bg-accent text-bg" : "border-line hover:border-accent/60",
+                  done ? "border-accent bg-accent text-on-accent" : "border-line hover:border-accent/60",
                   auto && "cursor-default",
                 )}
               >

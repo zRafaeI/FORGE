@@ -16,6 +16,7 @@ import { TimerIndicator } from "@/features/study/timer-indicator";
 import { WaterReminderService } from "@/features/nutrition/water-reminder-service";
 import { ChallengeSyncService } from "@/features/challenges/challenge-sync";
 import { DailyReminderPrompt } from "@/features/reminders/daily-reminder";
+import { ThemeSync } from "@/features/appearance/theme-sync";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { data, status, error, dismissError, retry, syncStatus } = useForge();
@@ -38,7 +39,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <p className="mt-8 text-[15px] leading-relaxed text-muted" role="alert">
             {error ?? "Não foi possível carregar seus dados."}
           </p>
-          <button type="button" onClick={retry} className="mt-6 rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-bg">
+          <button type="button" onClick={retry} className="mt-6 rounded-md bg-accent px-4 py-2.5 text-sm font-semibold text-on-accent">
             Tentar de novo
           </button>
         </div>
@@ -58,6 +59,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <WaterReminderService />
       <ChallengeSyncService />
       <DailyReminderPrompt />
+      <ThemeSync />
       {/* Navegação lateral — desktop */}
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line-soft bg-bg/70 px-4 py-6 lg:flex">
         <Link href="/" className="mb-9 px-2" aria-label="FORGE, ir para o dashboard">
@@ -153,10 +155,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           </p>
         )}
         {error && (
-          <div role="alert" className="mx-5 mt-5 flex items-start gap-3 rounded-md border border-[#55392f] bg-[#2a201c] px-4 py-3 text-sm text-[#f0cfc3] lg:mx-10">
+          <div role="alert" className="mx-5 mt-5 flex items-start gap-3 rounded-md border border-danger-line bg-danger-bg px-4 py-3 text-sm text-danger-ink lg:mx-10">
             <AlertTriangle size={16} className="mt-0.5 shrink-0" />
             <p className="flex-1">{error}</p>
-            <button type="button" onClick={dismissError} aria-label="Dispensar aviso" className="text-[#f0cfc3]/70 hover:text-[#f0cfc3]">
+            <button type="button" onClick={dismissError} aria-label="Dispensar aviso" className="text-danger-ink/70 hover:text-danger-ink">
               <X size={16} />
             </button>
           </div>

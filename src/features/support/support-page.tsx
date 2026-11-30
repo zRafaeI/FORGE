@@ -146,7 +146,7 @@ export function SupportPage() {
                   onClick={() => setChoice(o.value)}
                   className={cn(
                     "h-9 rounded-md border px-3 text-[13px] whitespace-nowrap transition-colors",
-                    active ? "border-accent bg-accent-deep/45 text-ink" : "border-line text-muted hover:border-[#1d5a45] hover:text-ink",
+                    active ? "border-accent bg-accent-deep/45 text-ink" : "border-line text-muted hover:border-line-strong hover:text-ink",
                   )}
                 >
                   {o.label}

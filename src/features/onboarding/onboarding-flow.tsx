@@ -214,7 +214,7 @@ export function OnboardingFlow() {
                         <span
                           className={cn(
                             "flex size-5 items-center justify-center rounded-full border text-[11px]",
-                            on ? "border-accent bg-accent text-bg" : "border-[#465046]",
+                            on ? "border-accent bg-accent text-on-accent" : "border-check-off",
                           )}
                           aria-hidden
                         >
@@ -231,7 +231,7 @@ export function OnboardingFlow() {
                     key={`${t}-${i}`}
                     className="flex items-center gap-3 rounded-md border border-accent-deep bg-accent-deep/20 px-3.5 py-3 text-sm"
                   >
-                    <span className="flex size-5 items-center justify-center rounded-full border border-accent bg-accent text-[11px] text-bg">
+                    <span className="flex size-5 items-center justify-center rounded-full border border-accent bg-accent text-[11px] text-on-accent">
                       ✓
                     </span>
                     <span className="flex-1">{t}</span>

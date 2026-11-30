@@ -4,6 +4,7 @@ import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
 import { Providers } from "./providers";
 import { ServiceWorker } from "@/components/layout/service-worker";
+import { THEME_BOOT_SCRIPT } from "@/lib/theme/theme";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://forge-seven-psi.vercel.app"),
@@ -39,7 +40,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" suppressHydrationWarning>
+      <head>
+        {/* Tema de parceira: aplicado antes de a página aparecer, para não piscar. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+      </head>
       <body>
         <Providers>{children}</Providers>
         {/* Contagem anônima de visitas (Vercel Web Analytics): sem cookies e sem dados pessoais.

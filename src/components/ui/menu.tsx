@@ -62,7 +62,7 @@ export function Menu({ label, items }: { label: string; items: MenuItem[] }) {
         <div
           id={id}
           role="menu"
-          className="animate-fade absolute top-9 right-0 z-30 min-w-48 rounded-md border border-line bg-surface-2 p-1 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.75)]"
+          className="animate-fade absolute top-9 right-0 z-30 min-w-48 rounded-md border border-line bg-surface-2 p-1 shadow-[0_18px_40px_-12px_color-mix(in_oklab,var(--color-shade)_75%,transparent)]"
         >
           {items.map((it) => (
             <button

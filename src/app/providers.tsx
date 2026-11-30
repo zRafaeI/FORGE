@@ -40,6 +40,8 @@ function PublicLayout({ children }: { children: ReactNode }) {
 function AuthGate({ children }: { children: ReactNode }) {
   const { mode, ready, user, recovering } = useAuth();
   const pathname = usePathname();
+  // Link de parceira: só aplica o tema e redireciona, com ou sem conta.
+  if (pathname.startsWith("/c/")) return <>{children}</>;
   if (mode === "cloud" && !user && PUBLIC_PATHS.includes(pathname)) return <PublicLayout>{children}</PublicLayout>;
   // Visitante no endereço principal vê a apresentação (no app instalado, vai direto para entrar).
   if (mode === "cloud" && ready && !user && pathname === "/" && !isStandalone()) return <Landing />;

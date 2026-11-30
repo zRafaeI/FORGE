@@ -391,6 +391,21 @@ export interface ForgeData {
   challenges?: ChallengeData;
   /** Opcional: só existe para quem configurou o lembrete diário. */
   dailyReminder?: DailyReminder;
+  /** Opcional: tema escolhido (padrão: FORGE escuro). */
+  appearance?: AppearancePref;
+  /** Opcional: parceira pelo link de quem a pessoa chegou (fica a primeira). */
+  referral?: Referral;
+}
+
+export interface AppearancePref {
+  theme: "forge" | "shine";
+  mode: "light" | "dark" | "system";
+}
+
+export interface Referral {
+  partner: string;
+  /** Quando a pessoa chegou pelo link (ISO). */
+  at: string;
 }
 
 export const EMPTY_STUDY: StudyData = { subjects: [], sessions: [], books: [], readingLogs: [], timer: null };

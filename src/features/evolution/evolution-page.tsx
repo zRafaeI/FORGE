@@ -229,7 +229,7 @@ function Calendar({ today }: { today: string }) {
               <span
                 className={cn(
                   "num absolute top-1 left-1.5 text-[10px] sm:text-[11px]",
-                  p?.ratio === 1 ? "text-bg" : "text-muted",
+                  p?.ratio === 1 ? "text-on-accent" : "text-muted",
                 )}
               >
                 {Number(c.date.slice(8))}

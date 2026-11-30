@@ -31,9 +31,9 @@ export function CheckButton({
       className={cn(
         "group/check relative inline-flex shrink-0 items-center justify-center rounded-full border transition-[background,border,box-shadow] duration-200",
         size === "md" ? "size-7" : "size-6",
-        done && "border-accent bg-accent text-bg shadow-[0_0_0_4px_rgb(12_213_111/0.12)]",
+        done && "border-accent bg-accent text-on-accent shadow-[0_0_0_4px_color-mix(in_oklab,var(--color-accent)_12%,transparent)]",
         rest && "border-line bg-surface-2 text-muted",
-        !status && "border-[#465046] bg-transparent text-transparent hover:border-accent hover:text-accent/60",
+        !status && "border-check-off bg-transparent text-transparent hover:border-accent hover:text-accent/60",
       )}
     >
       {done ? (

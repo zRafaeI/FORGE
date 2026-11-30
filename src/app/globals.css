@@ -18,6 +18,25 @@
   --color-muted: #8fb3a3;
   --color-faint: #77a28d;
   --color-warn: #FDBE9A;
+  /* Texto sobre a cor de destaque (botões, checks). */
+  --color-on-accent: #011510;
+  --color-accent-hi: #3ae38b;
+  --color-accent-lo: #0ab862;
+  /* Borda ao passar o mouse e borda de caixa vazia. */
+  --color-line-strong: #1d5a45;
+  --color-check-off: #465046;
+  /* Alertas de erro. */
+  --color-danger-bg: #2a201c;
+  --color-danger-fill: #3a2a25;
+  --color-danger-hover: #46322b;
+  --color-danger-line: #55392f;
+  --color-danger-ink: #f0cfc3;
+  /* Marca (logo). */
+  --color-logo-bg: #04261D;
+  --color-logo-line: #134A38;
+  --color-logo-top: #EAF6EF;
+  /* Cor das sombras. */
+  --color-shade: #000000;
 
   --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
 
@@ -31,6 +50,68 @@
   --radius-lg: 16px;
 
   --ease-forge: cubic-bezier(0.22, 0.8, 0.24, 1);
+}
+
+/*
+ * Temas de parceiras. Só trocam os tokens; as telas continuam as mesmas.
+ * Contraste conferido: texto principal, secundário e botões passam de 4,5:1.
+ */
+html[data-theme="shine-light"] {
+  --color-bg: #FFF6FC;
+  --color-surface: #FFFFFF;
+  --color-surface-2: #FCE3F5;
+  --color-surface-3: #F9D2EE;
+  --color-line: #F2C4E5;
+  --color-line-soft: #F7DDEF;
+  --color-accent: #B8338F;
+  --color-accent-deep: #F78FD8;
+  --color-ink: #3A1E33;
+  --color-muted: #7A5670;
+  --color-faint: #8A6680;
+  --color-warn: #0A7390;
+  --color-on-accent: #FFFFFF;
+  --color-accent-hi: #A82C82;
+  --color-accent-lo: #952673;
+  --color-line-strong: #E7A6D4;
+  --color-check-off: #D9A9CB;
+  --color-danger-bg: #FFE9EC;
+  --color-danger-fill: #FFE9EC;
+  --color-danger-hover: #FFDCE2;
+  --color-danger-line: #F3B6C0;
+  --color-danger-ink: #8A1F35;
+  --color-logo-bg: #FFE3F6;
+  --color-logo-line: #F2C4E5;
+  --color-logo-top: #B8338F;
+  --color-shade: #b98aac;
+  color-scheme: light;
+}
+html[data-theme="shine-dark"] {
+  --color-bg: #1C0F1A;
+  --color-surface: #261523;
+  --color-surface-2: #331C2F;
+  --color-surface-3: #3E2339;
+  --color-line: #4A2A44;
+  --color-line-soft: #33202F;
+  --color-accent: #FCA5EA;
+  --color-accent-deep: #B4569F;
+  --color-ink: #FBEAF5;
+  --color-muted: #C49BB8;
+  --color-faint: #A57E99;
+  --color-warn: #51E7FF;
+  --color-on-accent: #2A0F24;
+  --color-accent-hi: #FFC0F0;
+  --color-accent-lo: #E68AD3;
+  --color-line-strong: #6B3E63;
+  --color-check-off: #6B4A63;
+  --color-danger-bg: #3A1A22;
+  --color-danger-fill: #3A1A22;
+  --color-danger-hover: #4A2029;
+  --color-danger-line: #6B2E3A;
+  --color-danger-ink: #FFD0D8;
+  --color-logo-bg: #331C2F;
+  --color-logo-line: #5A3352;
+  --color-logo-top: #FBEAF5;
+  color-scheme: dark;
 }
 
 @layer base {
@@ -68,6 +149,10 @@
   input[type="date"]::-webkit-calendar-picker-indicator {
     filter: invert(0.75);
     cursor: pointer;
+  }
+  html[data-theme="shine-light"] input[type="time"]::-webkit-calendar-picker-indicator,
+  html[data-theme="shine-light"] input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: none;
   }
 }
 

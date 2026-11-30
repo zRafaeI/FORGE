@@ -66,7 +66,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((t) => (
           <div
             key={t.id}
-            className="animate-in pointer-events-auto flex items-center gap-4 rounded-md border border-line bg-surface-2 py-2.5 pr-2.5 pl-4 text-sm shadow-[0_16px_40px_-12px_rgb(0_0_0/0.7)]"
+            className="animate-in pointer-events-auto flex items-center gap-4 rounded-md border border-line bg-surface-2 py-2.5 pr-2.5 pl-4 text-sm shadow-[0_16px_40px_-12px_color-mix(in_oklab,var(--color-shade)_70%,transparent)]"
           >
             <span>{t.message}</span>
             {t.action && (
