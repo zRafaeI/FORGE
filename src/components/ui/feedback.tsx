@@ -2,6 +2,15 @@
 
 import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
 import { cn } from "./cn";
+import { Mascot } from "@/features/appearance/mascot-art";
+
+function MascotEmpty() {
+  return (
+    <div className="shine-only" aria-hidden>
+      <Mascot size={64} />
+    </div>
+  );
+}
 
 /* ---------- Estado vazio ---------- */
 
@@ -21,10 +30,12 @@ export function EmptyState({
   return (
     <div className={cn("flex flex-col items-start gap-3 rounded-lg border border-dashed border-line px-5 py-7", className)}>
       {icon && (
-        <div className="flex size-10 items-center justify-center rounded-md border border-line bg-surface-2 text-accent">
+        <div className="forge-only flex size-10 items-center justify-center rounded-md border border-line bg-surface-2 text-accent">
           {icon}
         </div>
       )}
+      {/* No tema Shine, a mascote aparece no lugar do ícone. */}
+      <MascotEmpty />
       <div className="max-w-sm">
         <p className="font-medium text-ink">{title}</p>
         <p className="mt-1 text-sm leading-relaxed text-muted">{description}</p>

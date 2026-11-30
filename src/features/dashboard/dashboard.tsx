@@ -24,6 +24,7 @@ import { cn } from "@/components/ui/cn";
 import { ItemRow } from "@/features/shared/item-row";
 import { useItemActions } from "@/features/shared/use-item-actions";
 import { DayRuler } from "./day-ruler";
+import { MascotGreeting, moodFor } from "@/features/appearance/mascot";
 import { InstallBanner } from "@/features/install/install-ui";
 
 export function Dashboard() {
@@ -80,14 +81,17 @@ function DashboardContent({ now }: { now: Date }) {
     <div className="flex flex-col gap-12">
       <InstallBanner />
       {/* Cabeçalho */}
-      <header className="animate-in">
-        <p className="text-sm text-muted">
-          {formatLongDate(today)}
-        </p>
-        <h1 className="type-display mt-2 text-[2.5rem] sm:text-[3.4rem]">
-          {greetingFor(now)}, {profile.name}.
-        </h1>
-        <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-muted">{reflectionFor(today)}</p>
+      <header className="animate-in flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <p className="text-sm text-muted">
+            {formatLongDate(today)}
+          </p>
+          <h1 className="type-display mt-2 text-[2.5rem] sm:text-[3.4rem]">
+            {greetingFor(now)}, {profile.name}.
+          </h1>
+          <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-muted">{reflectionFor(today)}</p>
+        </div>
+        <MascotGreeting mood={moodFor({ complete: progress.ratio === 1, nowMin, wake: profile.wakeTime, sleep: profile.sleepTime })} />
       </header>
 
       {/* Régua do dia */}

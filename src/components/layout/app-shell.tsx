@@ -17,6 +17,7 @@ import { WaterReminderService } from "@/features/nutrition/water-reminder-servic
 import { ChallengeSyncService } from "@/features/challenges/challenge-sync";
 import { DailyReminderPrompt } from "@/features/reminders/daily-reminder";
 import { ThemeSync } from "@/features/appearance/theme-sync";
+import { MascotCelebration } from "@/features/appearance/mascot";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { data, status, error, dismissError, retry, syncStatus } = useForge();
@@ -60,6 +61,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <ChallengeSyncService />
       <DailyReminderPrompt />
       <ThemeSync />
+      <MascotCelebration />
       {/* Navegação lateral — desktop */}
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line-soft bg-bg/70 px-4 py-6 lg:flex">
         <Link href="/" className="mb-9 px-2" aria-label="FORGE, ir para o dashboard">

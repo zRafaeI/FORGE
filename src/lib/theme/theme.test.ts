@@ -44,3 +44,22 @@ describe("script de início", () => {
     expect(THEME_BOOT_SCRIPT).toContain(barColor("shine-light"));
   });
 });
+
+import { moodFor } from "@/features/appearance/mascot";
+
+describe("humor da mascote", () => {
+  const base = { wake: "06:00", sleep: "22:00" };
+  it("dia fechado deixa feliz, a qualquer hora", () => {
+    expect(moodFor({ ...base, complete: true, nowMin: 23 * 60 })).toBe("feliz");
+  });
+  it("dorme depois do horário de dormir e antes de acordar", () => {
+    expect(moodFor({ ...base, complete: false, nowMin: 22 * 60 + 30 })).toBe("sono");
+    expect(moodFor({ ...base, complete: false, nowMin: 3 * 60 })).toBe("sono");
+    expect(moodFor({ ...base, complete: false, nowMin: 12 * 60 })).toBe("oi");
+  });
+  it("funciona para quem dorme depois da meia-noite", () => {
+    const tarde = { wake: "09:00", sleep: "01:00" };
+    expect(moodFor({ ...tarde, complete: false, nowMin: 23 * 60 })).toBe("oi");
+    expect(moodFor({ ...tarde, complete: false, nowMin: 2 * 60 })).toBe("sono");
+  });
+});
