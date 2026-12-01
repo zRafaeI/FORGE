@@ -15,11 +15,10 @@ export function unlockedThemes(data: { appearance?: { theme: ThemeId }; referral
   return [...set];
 }
 
-/** Seção "Aparência" em Ajustes. Só aparece quando há mais de um tema liberado. */
+/** Seção "Aparência" em Ajustes: claro/escuro para todos; troca de tema só com tema de parceira liberado. */
 export function AppearanceSettings() {
   const { data, update } = useForge();
   const themes = unlockedThemes(data);
-  if (themes.length < 2) return null;
   const current = data.appearance ?? DEFAULT_APPEARANCE;
   const info = THEMES[current.theme];
 
@@ -36,12 +35,14 @@ export function AppearanceSettings() {
         Aparência
       </h2>
       <div className="surface flex flex-col gap-5 rounded-lg p-5">
+        {themes.length > 1 && (
         <Segmented<ThemeId>
           label="Tema"
           value={current.theme}
           onChange={(theme) => change({ theme })}
           options={themes.map((id) => ({ value: id, label: id === "shine" ? "Shine 💖" : THEMES[id].label }))}
         />
+        )}
         {info.hasLight ? (
           <Segmented<ThemeMode>
             label="Modo"
@@ -54,9 +55,9 @@ export function AppearanceSettings() {
             ]}
           />
         ) : (
-          <p className="text-sm text-muted">O tema FORGE é sempre escuro.</p>
+          <p className="text-sm text-muted">Este tema é sempre escuro.</p>
         )}
-        {info.hasLight && current.mode === "system" && <p className="text-xs text-faint">No automático, o FORGE segue o modo claro ou escuro do seu celular.</p>}
+        {info.hasLight && current.mode === "system" && <p className="text-xs text-faint">No automático, o app segue o modo claro ou escuro do seu celular.</p>}
       </div>
     </section>
   );

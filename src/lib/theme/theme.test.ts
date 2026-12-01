@@ -3,9 +3,11 @@ import { barColor, parseAppearance, resolveTheme, THEME_BOOT_SCRIPT } from "./th
 import { findPartner } from "./partners";
 
 describe("resolveTheme", () => {
-  it("FORGE é sempre o tema escuro padrão", () => {
-    expect(resolveTheme({ theme: "forge", mode: "light" }, false)).toBe("forge");
+  it("FORGE tem versão escura (padrão) e clara", () => {
+    expect(resolveTheme({ theme: "forge", mode: "dark" }, false)).toBe("forge");
+    expect(resolveTheme({ theme: "forge", mode: "light" }, true)).toBe("forge-light");
     expect(resolveTheme({ theme: "forge", mode: "system" }, true)).toBe("forge");
+    expect(resolveTheme({ theme: "forge", mode: "system" }, false)).toBe("forge-light");
   });
   it("Shine segue a escolha da pessoa", () => {
     expect(resolveTheme({ theme: "shine", mode: "light" }, true)).toBe("shine-light");
@@ -42,6 +44,7 @@ describe("script de início", () => {
   it("usa as mesmas cores de barra do tema", () => {
     expect(THEME_BOOT_SCRIPT).toContain(barColor("shine-dark"));
     expect(THEME_BOOT_SCRIPT).toContain(barColor("shine-light"));
+    expect(THEME_BOOT_SCRIPT).toContain(barColor("forge-light"));
   });
 });
 

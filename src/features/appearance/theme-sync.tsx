@@ -11,6 +11,7 @@ import {
   applyTheme,
   readStored,
   resolveTheme,
+  isDefaultAppearance,
   store,
   type Appearance,
 } from "@/lib/theme/theme";
@@ -75,7 +76,7 @@ export function ThemeSync() {
     if (readStored(PENDING_KEY)) return; // o link ainda vai ser salvo
     const a = data.appearance ?? DEFAULT_APPEARANCE;
     applyTheme(resolveTheme(a, systemDark));
-    store(APPEARANCE_KEY, a.theme === "forge" ? null : a);
+    store(APPEARANCE_KEY, isDefaultAppearance(a) ? null : a);
   }, [status, data.appearance, systemDark]);
 
   return null;

@@ -2,8 +2,8 @@
  * Temas do FORGE.
  *
  * Cada tema é um conjunto de cores (tokens) definido em globals.css por
- * `html[data-theme="…"]`. O tema FORGE é o padrão e não precisa de atributo.
- * Alguns temas têm versão clara e escura; a pessoa escolhe Claro, Escuro ou
+ * `html[data-theme="…"]`. O FORGE escuro é o padrão e não precisa de atributo.
+ * Todos os temas têm versão clara e escura; a pessoa escolhe Claro, Escuro ou
  * Automático (segue o celular).
  */
 
@@ -13,7 +13,7 @@ export const THEME_MODES = ["light", "dark", "system"] as const;
 export type ThemeMode = (typeof THEME_MODES)[number];
 
 /** O que vai no atributo data-theme do <html>. */
-export type ResolvedTheme = "forge" | "shine-light" | "shine-dark";
+export type ResolvedTheme = "forge" | "forge-light" | "shine-light" | "shine-dark";
 
 export interface Appearance {
   theme: ThemeId;
@@ -32,7 +32,7 @@ interface ThemeInfo {
 }
 
 export const THEMES: Record<ThemeId, ThemeInfo> = {
-  forge: { id: "forge", label: "FORGE", hasLight: false, bar: { light: "#011510", dark: "#011510" } },
+  forge: { id: "forge", label: "FORGE", hasLight: true, bar: { light: "#F2F7F4", dark: "#011510" } },
   shine: { id: "shine", label: "Shine", hasLight: true, bar: { light: "#FFF6FC", dark: "#1C0F1A" } },
 };
 
@@ -53,15 +53,24 @@ export function parseAppearance(v: unknown): Appearance | null {
 
 /** Decide qual versão mostrar. Temas sem versão clara são sempre escuros. */
 export function resolveTheme(a: Appearance, prefersDark: boolean): ResolvedTheme {
-  if (a.theme === "forge") return "forge";
   const info = THEMES[a.theme];
   const dark = !info.hasLight || a.mode === "dark" || (a.mode === "system" && prefersDark);
+  if (a.theme === "forge") return dark ? "forge" : "forge-light";
   return dark ? "shine-dark" : "shine-light";
 }
 
+export function isLight(r: ResolvedTheme): boolean {
+  return r.endsWith("-light");
+}
+
 export function barColor(r: ResolvedTheme): string {
-  if (r === "forge") return THEMES.forge.bar.dark;
-  return r === "shine-light" ? THEMES.shine.bar.light : THEMES.shine.bar.dark;
+  const info = r.startsWith("shine") ? THEMES.shine : THEMES.forge;
+  return isLight(r) ? info.bar.light : info.bar.dark;
+}
+
+/** Só a aparência padrão (FORGE escuro) dispensa ficar guardada no aparelho. */
+export function isDefaultAppearance(a: Appearance): boolean {
+  return a.theme === "forge" && a.mode === "dark";
 }
 
 export const APPEARANCE_KEY = "forge:appearance";
@@ -75,7 +84,7 @@ export function applyTheme(r: ResolvedTheme) {
   const root = document.documentElement;
   if (r === "forge") delete root.dataset.theme;
   else root.dataset.theme = r;
-  root.style.colorScheme = r === "shine-light" ? "light" : "dark";
+  root.style.colorScheme = isLight(r) ? "light" : "dark";
   document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute("content", barColor(r)));
 }
 
@@ -101,4 +110,4 @@ export function store(key: string, a: Appearance | null) {
  * Script que roda antes da página aparecer, para não piscar o tema errado.
  * Precisa ser autocontido (vira texto dentro do <head>).
  */
-export const THEME_BOOT_SCRIPT = `(function(){try{var k=${JSON.stringify(APPEARANCE_KEY)},p=${JSON.stringify(PENDING_KEY)};var raw=localStorage.getItem(p)||localStorage.getItem(k);if(!raw)return;var a=JSON.parse(raw);if(!a||a.theme!=="shine")return;var m=a.mode;var dark=m==="dark"||(m!=="light"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=dark?"shine-dark":"shine-light";var d=document.documentElement;d.setAttribute("data-theme",r);d.style.colorScheme=dark?"dark":"light";var c=dark?"#1C0F1A":"#FFF6FC";var ms=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<ms.length;i++)ms[i].setAttribute("content",c)}catch(e){}})();`;
+export const THEME_BOOT_SCRIPT = `(function(){try{var k=${JSON.stringify(APPEARANCE_KEY)},p=${JSON.stringify(PENDING_KEY)};var raw=localStorage.getItem(p)||localStorage.getItem(k);if(!raw)return;var a=JSON.parse(raw);if(!a||(a.theme!=="shine"&&a.theme!=="forge"))return;var m=a.mode;var dark=m==="dark"||(m!=="light"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r,c;if(a.theme==="forge"){if(dark)return;r="forge-light";c=${JSON.stringify(THEMES.forge.bar.light)}}else{r=dark?"shine-dark":"shine-light";c=dark?${JSON.stringify(THEMES.shine.bar.dark)}:${JSON.stringify(THEMES.shine.bar.light)}}var d=document.documentElement;d.setAttribute("data-theme",r);d.style.colorScheme=dark?"dark":"light";var ms=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<ms.length;i++)ms[i].setAttribute("content",c)}catch(e){}})();`;

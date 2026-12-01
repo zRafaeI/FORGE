@@ -56,6 +56,40 @@
  * Temas de parceiras. Só trocam os tokens; as telas continuam as mesmas.
  * Contraste conferido: texto principal, secundário e botões passam de 4,5:1.
  */
+/*
+ * FORGE claro. Mesmo verde da marca, escurecido o bastante para ler em fundo
+ * claro. Contraste conferido: texto e botões passam de 4,5:1.
+ */
+html[data-theme="forge-light"] {
+  --color-bg: #F2F7F4;
+  --color-surface: #FFFFFF;
+  --color-surface-2: #E3EFE8;
+  --color-surface-3: #D3E7DB;
+  --color-line: #C9DFD2;
+  --color-line-soft: #DDEBE3;
+  --color-accent: #05763A;
+  --color-accent-deep: #7FE0AA;
+  --color-ink: #0B2A1E;
+  --color-muted: #46665A;
+  --color-faint: #52705F;
+  --color-warn: #A4501A;
+  --color-on-accent: #FFFFFF;
+  --color-accent-hi: #04652F;
+  --color-accent-lo: #045A2B;
+  --color-line-strong: #9EC7B0;
+  --color-check-off: #A9C2B4;
+  --color-danger-bg: #FFECEA;
+  --color-danger-fill: #FFECEA;
+  --color-danger-hover: #FFDEDA;
+  --color-danger-line: #F2BDB6;
+  --color-danger-ink: #8A1F35;
+  --color-logo-bg: #04261D;
+  --color-logo-line: #134A38;
+  --color-logo-top: #EAF6EF;
+  --color-shade: #7d9a8b;
+  color-scheme: light;
+}
+
 html[data-theme="shine-light"] {
   --color-bg: #FFF6FC;
   --color-surface: #FFFFFF;
@@ -150,8 +184,8 @@ html[data-theme="shine-dark"] {
     filter: invert(0.75);
     cursor: pointer;
   }
-  html[data-theme="shine-light"] input[type="time"]::-webkit-calendar-picker-indicator,
-  html[data-theme="shine-light"] input[type="date"]::-webkit-calendar-picker-indicator {
+  html[data-theme$="-light"] input[type="time"]::-webkit-calendar-picker-indicator,
+  html[data-theme$="-light"] input[type="date"]::-webkit-calendar-picker-indicator {
     filter: none;
   }
 }
