@@ -69,7 +69,7 @@ export const EXERCISES: CatalogExercise[] = [
     "Barra apoiada no trapézio, pés na largura dos ombros.",
     "Desça levando o quadril para trás, com o peito aberto.",
     "Joelhos acompanham a direção dos pés; suba empurrando o chão.",
-  ]),
+  ], true),
   E("agachamento-smith", "Agachamento no Smith", "pernas", "Máquina Smith", "Quadríceps e glúteos", "smith-machine-squat", [
     "Pés um pouco à frente da barra.",
     "Desça controlando até a coxa ficar paralela ao chão.",
@@ -84,12 +84,12 @@ export const EXERCISES: CatalogExercise[] = [
     "Ajuste o apoio logo acima do tornozelo.",
     "Estenda as pernas e segure um instante no topo.",
     "Volte devagar, sem deixar o peso bater.",
-  ]),
+  ], true),
   E("mesa-flexora", "Mesa flexora", "pernas", "Máquina", "Posteriores da coxa", "lying-leg-curls", [
     "Quadril colado no banco durante todo o movimento.",
     "Puxe o apoio em direção ao glúteo.",
     "Desça controlando, sem estender totalmente de forma brusca.",
-  ]),
+  ], true),
   E("cadeira-flexora", "Cadeira flexora", "pernas", "Máquina", "Posteriores da coxa", "seated-leg-curl", [
     "Joelho alinhado com o eixo da máquina.",
     "Flexione puxando o apoio para baixo e para trás.",
@@ -99,7 +99,7 @@ export const EXERCISES: CatalogExercise[] = [
     "Ponta dos pés no degrau, calcanhares livres.",
     "Suba o máximo possível e segure um instante.",
     "Desça alongando bem a panturrilha.",
-  ]),
+  ], true),
   E("panturrilha-sentado", "Panturrilha sentado", "pernas", "Máquina", "Panturrilhas (sóleo)", "seated-calf-raise", [
     "Apoio sobre a parte de baixo das coxas.",
     "Eleve os calcanhares o máximo que conseguir.",
@@ -114,7 +114,7 @@ export const EXERCISES: CatalogExercise[] = [
     "Joelhos levemente dobrados e fixos.",
     "Desça a barra rente às pernas levando o quadril para trás.",
     "Costas retas; suba contraindo glúteos.",
-  ]),
+  ], true),
   E("terra-romeno", "Levantamento terra romeno", "pernas", "Barra", "Posteriores e glúteos", "romanian-deadlift", [
     "Comece em pé com a barra na altura do quadril.",
     "Empurre o quadril para trás até sentir alongar atrás da coxa.",
@@ -134,7 +134,7 @@ export const EXERCISES: CatalogExercise[] = [
     "Dê um passo à frente e desça o joelho de trás em direção ao chão.",
     "Tronco ereto, joelho da frente sobre o pé.",
     "Volte empurrando com a perna da frente.",
-  ]),
+  ], true),
   E("bulgaro", "Agachamento búlgaro / avanço", "pernas", "Halteres", "Quadríceps e glúteos", "split-squat-with-dumbbells", [
     "Pés afastados em base dividida.",
     "Desça em linha reta, sem projetar o tronco.",
@@ -150,7 +150,7 @@ export const EXERCISES: CatalogExercise[] = [
     "Parte de cima das costas apoiada no banco, barra sobre o quadril.",
     "Suba o quadril até alinhar tronco e coxas.",
     "Contraia os glúteos no topo e desça controlando.",
-  ]),
+  ], true),
   E("abdutora", "Cadeira abdutora", "gluteos", "Máquina", "Glúteo médio", "thigh-abductor", [
     "Costas apoiadas, pernas por dentro dos apoios.",
     "Abra as pernas e segure um instante.",
@@ -171,7 +171,7 @@ export const EXERCISES: CatalogExercise[] = [
     "Pés no chão, escápulas encaixadas no banco.",
     "Desça a barra até tocar o meio do peito.",
     "Empurre para cima sem tirar o quadril do banco.",
-  ]),
+  ], true),
   E("supino-inclinado", "Supino inclinado", "peito", "Barra", "Peitoral superior e ombros", "barbell-incline-bench-press---medium-grip", [
     "Banco a cerca de 30–45°.",
     "Desça a barra até a parte de cima do peito.",
@@ -201,7 +201,7 @@ export const EXERCISES: CatalogExercise[] = [
     "Costas apoiadas, cotovelos levemente dobrados.",
     "Feche os braços à frente do peito.",
     "Abra devagar até a linha dos ombros.",
-  ]),
+  ], true),
   E("crucifixo", "Crucifixo com halteres", "peito", "Halteres", "Peitoral", "dumbbell-flyes", [
     "Deitado, halteres acima do peito, cotovelos levemente dobrados.",
     "Abra os braços em arco até sentir alongar.",
@@ -227,7 +227,7 @@ export const EXERCISES: CatalogExercise[] = [
     "Pegada aberta, coxas presas no apoio.",
     "Puxe a barra até a parte de cima do peito.",
     "Suba devagar até estender os braços.",
-  ]),
+  ], true),
   E("puxada-triangulo", "Puxada com triângulo", "costas", "Polia", "Dorsais e bíceps", "close-grip-front-lat-pulldown", [
     "Pegada fechada, peito aberto.",
     "Puxe levando os cotovelos para baixo e para trás.",
@@ -237,7 +237,7 @@ export const EXERCISES: CatalogExercise[] = [
     "Joelhos levemente dobrados, coluna reta.",
     "Puxe a alça até o abdômen, juntando as escápulas.",
     "Estenda os braços sem curvar as costas.",
-  ]),
+  ], true),
   E("remada-curvada", "Remada curvada", "costas", "Barra", "Dorsais e romboides", "bent-over-barbell-row", [
     "Tronco inclinado à frente, costas retas.",
     "Puxe a barra em direção ao umbigo.",
@@ -273,7 +273,7 @@ export const EXERCISES: CatalogExercise[] = [
     "Halteres na altura das orelhas, palmas à frente.",
     "Empurre para cima aproximando os halteres.",
     "Desça controlando, sem arquear a lombar.",
-  ]),
+  ], true),
   E("arnold", "Desenvolvimento Arnold", "ombros", "Halteres", "Deltoides", "arnold-dumbbell-press", [
     "Comece com as palmas voltadas para você.",
     "Gire os punhos enquanto empurra para cima.",
@@ -283,7 +283,7 @@ export const EXERCISES: CatalogExercise[] = [
     "Cotovelos levemente dobrados.",
     "Eleve os braços pelas laterais até a altura dos ombros.",
     "Desça devagar, sem balançar o corpo.",
-  ]),
+  ], true),
   E("elevacao-frontal", "Elevação frontal", "ombros", "Halteres", "Deltoide anterior", "front-dumbbell-raise", [
     "Halteres à frente das coxas.",
     "Eleve um braço de cada vez até a altura dos ombros.",
@@ -314,7 +314,7 @@ export const EXERCISES: CatalogExercise[] = [
     "Cotovelos colados ao corpo.",
     "Suba a barra sem balançar o tronco.",
     "Desça devagar até estender os braços.",
-  ]),
+  ], true),
   E("rosca-alternada", "Rosca alternada", "biceps", "Halteres", "Bíceps", "dumbbell-bicep-curl", [
     "Um braço de cada vez, palmas para cima.",
     "Cotovelo parado ao lado do corpo.",
@@ -335,7 +335,7 @@ export const EXERCISES: CatalogExercise[] = [
     "Cotovelos colados ao corpo.",
     "Empurre a barra para baixo até estender os braços.",
     "Suba devagar até os cotovelos formarem 90°.",
-  ]),
+  ], true),
   E("triceps-corda", "Tríceps corda", "triceps", "Polia com corda", "Tríceps", "triceps-pushdown---rope-attachment", [
     "Cotovelos parados ao lado do corpo.",
     "Empurre para baixo abrindo a corda no final.",
@@ -366,7 +366,7 @@ export const EXERCISES: CatalogExercise[] = [
     "Deitado, joelhos dobrados.",
     "Tire os ombros do chão contraindo o abdômen.",
     "Não puxe o pescoço com as mãos.",
-  ]),
+  ], true),
   E("abdominal-polia", "Abdominal na polia", "abdomen", "Polia com corda", "Abdômen", "cable-crunch", [
     "Ajoelhado, corda ao lado da cabeça.",
     "Flexione o tronco levando os cotovelos aos joelhos.",
