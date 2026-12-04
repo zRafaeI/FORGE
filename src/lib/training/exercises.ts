@@ -4,7 +4,8 @@
  * Fotos (posição inicial e final): free-exercise-db, de yuhonas, em domínio
  * público (Unlicense) — https://github.com/yuhonas/free-exercise-db. Ficam em
  * /public/exercicios/<img>-0.webp e -1.webp.
- * Animações 3D: feitas para o FORGE, em /public/exercicios/anim-<id>.mp4.
+ * Animações 3D: feitas para o FORGE (personagem Mixamo), em /public/exercicios/anim-<id>.mp4.
+ * Miniaturas: /public/exercicios/thumb-<id>.webp e thumb-grupo-<grupo>.webp.
  */
 
 export type MuscleGroup =
@@ -447,6 +448,11 @@ export function searchExercises(query: string, group?: MuscleGroup): CatalogExer
 
 export function photoUrls(e: CatalogExercise): [string, string] {
   return [`/exercicios/${e.img}-0.webp`, `/exercicios/${e.img}-1.webp`];
+}
+
+/** Miniatura com o personagem 3D: o quadro da animação ou, sem animação, o grupo muscular destacado. */
+export function thumbUrl(e: CatalogExercise): string {
+  return e.anim ? `/exercicios/thumb-${e.id}.webp` : `/exercicios/thumb-grupo-${e.group}.webp`;
 }
 
 export function animUrl(e: CatalogExercise): string | undefined {

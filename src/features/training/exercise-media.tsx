@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { animUrl, GROUP_LABEL, photoUrls, type CatalogExercise } from "@/lib/training/exercises";
+import { animUrl, GROUP_LABEL, photoUrls, thumbUrl, type CatalogExercise } from "@/lib/training/exercises";
 import { cn } from "@/components/ui/cn";
 
 /**
@@ -21,6 +21,7 @@ export function ExerciseMedia({ exercise, className }: { exercise: CatalogExerci
           muted
           playsInline
           preload="auto"
+          poster={thumbUrl(exercise)}
           aria-label={`Animação do exercício ${exercise.name}`}
           className="aspect-square w-full object-cover"
         />

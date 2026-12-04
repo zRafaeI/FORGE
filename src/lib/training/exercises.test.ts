@@ -5,7 +5,7 @@ import { EMPTY_DATA } from "@/lib/domain/types";
 import { forgeDataSchema, planInputSchema } from "@/lib/domain/schemas";
 import { addPlan, deletePlan, restorePlan, updatePlan } from "@/lib/store/actions";
 import { planToTemplate } from "@/features/training/plans-section";
-import { EXERCISES, animUrl, findExercise, findExerciseByName, photoUrls, searchExercises } from "./exercises";
+import { EXERCISES, thumbUrl, animUrl, findExercise, findExerciseByName, photoUrls, searchExercises } from "./exercises";
 
 describe("biblioteca de exercícios", () => {
   it("tem ids únicos e fotos para todos", () => {
@@ -13,6 +13,7 @@ describe("biblioteca de exercícios", () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const e of EXERCISES) {
       for (const u of photoUrls(e)) expect(existsSync(join(process.cwd(), "public", u)), u).toBe(true);
+      expect(existsSync(join(process.cwd(), "public", thumbUrl(e))), thumbUrl(e)).toBe(true);
       const a = animUrl(e);
       if (a) expect(existsSync(join(process.cwd(), "public", a)), a).toBe(true);
       expect(e.cues.length).toBeGreaterThan(0);

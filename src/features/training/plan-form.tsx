@@ -12,6 +12,7 @@ import {
   GROUPS,
   findExercise,
   searchExercises,
+  thumbUrl,
   type CatalogExercise,
   type MuscleGroup,
 } from "@/lib/training/exercises";
@@ -313,7 +314,7 @@ function Picker({
             <li key={c.id} className={cn("flex items-center gap-3 px-3 py-2.5", preview?.id === c.id && "bg-surface-2")}>
               <button type="button" onClick={() => onPreview(c)} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`Ver como fazer ${c.name}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={`/exercicios/${c.img}-0.webp`} alt="" loading="lazy" className="size-11 shrink-0 rounded-md bg-white object-cover" />
+                <img src={thumbUrl(c)} alt="" loading="lazy" className="size-11 shrink-0 rounded-md bg-[#06231a] object-cover" />
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium">
                     {c.name}
