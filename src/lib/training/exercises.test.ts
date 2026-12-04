@@ -5,17 +5,15 @@ import { EMPTY_DATA } from "@/lib/domain/types";
 import { forgeDataSchema, planInputSchema } from "@/lib/domain/schemas";
 import { addPlan, deletePlan, restorePlan, updatePlan } from "@/lib/store/actions";
 import { planToTemplate } from "@/features/training/plans-section";
-import { EXERCISES, thumbUrl, animUrl, findExercise, findExerciseByName, photoUrls, searchExercises } from "./exercises";
+import { EXERCISES, thumbUrl, animUrl, findExercise, findExerciseByName, searchExercises } from "./exercises";
 
 describe("biblioteca de exercícios", () => {
-  it("tem ids únicos e fotos para todos", () => {
+  it("tem ids únicos e animação e miniatura para todos", () => {
     const ids = EXERCISES.map((e) => e.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const e of EXERCISES) {
-      for (const u of photoUrls(e)) expect(existsSync(join(process.cwd(), "public", u)), u).toBe(true);
       expect(existsSync(join(process.cwd(), "public", thumbUrl(e))), thumbUrl(e)).toBe(true);
-      const a = animUrl(e);
-      if (a) expect(existsSync(join(process.cwd(), "public", a)), a).toBe(true);
+      expect(existsSync(join(process.cwd(), "public", animUrl(e))), animUrl(e)).toBe(true);
       expect(e.cues.length).toBeGreaterThan(0);
     }
   });
@@ -24,7 +22,7 @@ describe("biblioteca de exercícios", () => {
     expect(searchExercises("biceps").some((e) => e.id === "rosca-direta")).toBe(true);
     expect(searchExercises("", "peito").every((e) => e.group === "peito")).toBe(true);
     expect(findExerciseByName("LEG PRESS 45°")?.id).toBe("leg-press");
-    expect(findExercise("leg-press")?.anim).toBe(true);
+    expect(findExercise("leg-press")?.group).toBe("pernas");
   });
 });
 

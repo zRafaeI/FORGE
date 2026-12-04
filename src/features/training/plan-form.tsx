@@ -318,7 +318,6 @@ function Picker({
                 <span className="min-w-0">
                   <span className="block truncate text-sm font-medium">
                     {c.name}
-                    {c.anim && <span className="ml-1.5 rounded bg-accent/15 px-1.5 py-0.5 align-middle text-[10px] font-semibold text-accent">3D</span>}
                   </span>
                   <span className="block truncate text-xs text-muted">{c.muscles}</span>
                 </span>
