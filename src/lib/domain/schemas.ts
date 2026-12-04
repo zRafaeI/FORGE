@@ -112,12 +112,29 @@ export type WorkoutInput = z.infer<typeof workoutInputSchema>;
 export const restDayInputSchema = z.object({ date: dateKey, note: optionalNote });
 export type RestDayInput = z.infer<typeof restDayInputSchema>;
 
+export const planExerciseSchema = z.object({
+  id: z.string(),
+  exerciseId: z.string().optional(),
+  name: z.string().trim().min(2, "Dê um nome ao exercício.").max(60, "Use no máximo 60 caracteres."),
+  sets: z.number({ error: "Use apenas números." }).int("Use um número inteiro.").min(1, "Pelo menos 1 série.").max(20, "Confira o número de séries."),
+  reps: z.string().trim().min(1, "Informe as repetições.").max(12, "Use algo curto, ex.: 10-12."),
+  loadKg: z.number({ error: "Use apenas números." }).min(0, "Carga não pode ser negativa.").max(1000, "Confira a carga.").optional(),
+  restSec: z.number().int().min(0).max(900).optional(),
+});
+
+export const planInputSchema = z.object({
+  title: z.string().trim().min(2, "Dê um nome ao treino, ex.: Treino A.").max(40, "Use no máximo 40 caracteres."),
+  exercises: z.array(planExerciseSchema).min(1, "Adicione pelo menos um exercício.").max(30, "Use no máximo 30 exercícios."),
+});
+export type PlanInput = z.infer<typeof planInputSchema>;
+
 const trainingSchema = z.object({
   runs: z.array(
     runInputSchema.extend({ id: z.string(), createdAt: z.string() }),
   ),
   workouts: z.array(workoutInputSchema.extend({ id: z.string(), createdAt: z.string() })),
   restDays: z.array(restDayInputSchema.extend({ id: z.string(), createdAt: z.string() })),
+  plans: z.array(planInputSchema.extend({ id: z.string(), createdAt: z.string(), updatedAt: z.string() })).optional(),
 });
 
 /** Validação de um backup completo (importação). Aceita v1 e v2; v1 é migrado. */

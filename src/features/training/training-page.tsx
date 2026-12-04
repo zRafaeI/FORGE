@@ -35,10 +35,11 @@ import { EFFORT_LABEL } from "./effort";
 import { RunFormDialog } from "./run-form";
 import { RestFormDialog } from "./rest-form";
 import { WorkoutFormDialog } from "./workout-form";
+import { PlansSection, planToTemplate } from "./plans-section";
 
 type Tab = "historico" | "corridas" | "musculacao" | "forca";
 type Metric = "km" | "sessoes";
-type Collection = keyof TrainingData;
+type Collection = Exclude<keyof TrainingData, "plans">;
 
 const collectionOf = (e: TrainingEntry): Collection =>
   e.kind === "run" ? "runs" : e.kind === "workout" ? "workouts" : "restDays";
@@ -108,6 +109,10 @@ function TrainingContent({ today }: { today: string }) {
           </>
         }
       />
+
+      <div className="mb-12">
+        <PlansSection onStart={(p) => setRepeating(planToTemplate(p, today))} />
+      </div>
 
       {isEmpty ? (
         <EmptyState

@@ -128,10 +128,34 @@ export interface RestDay {
   createdAt: string;
 }
 
+/** Exercício dentro de um treino montado (ficha). */
+export interface PlanExercise {
+  id: string;
+  /** Exercício da biblioteca, quando veio de lá. */
+  exerciseId?: string;
+  name: string;
+  sets: number;
+  /** Repetições como texto livre: "12", "10-12", "30s". */
+  reps: string;
+  loadKg?: number;
+  restSec?: number;
+}
+
+/** Treino montado pela pessoa (ex.: Treino A — Pernas). */
+export interface WorkoutPlan {
+  id: string;
+  title: string;
+  exercises: PlanExercise[];
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface TrainingData {
   runs: Run[];
   workouts: StrengthWorkout[];
   restDays: RestDay[];
+  /** Fichas de treino. Ausente em documentos antigos. */
+  plans?: WorkoutPlan[];
 }
 
 /* ---------- Estudos ---------- */

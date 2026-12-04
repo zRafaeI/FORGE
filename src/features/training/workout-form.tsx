@@ -8,6 +8,7 @@ import { addWorkout, newId, updateWorkout } from "@/lib/store/actions";
 import { useForge } from "@/lib/store/forge-store";
 import { formatShortDate } from "@/lib/logic/dates";
 import { exerciseProgress, lastWorkoutTitled } from "@/lib/logic/training";
+import { EXERCISES } from "@/lib/training/exercises";
 import { Dialog } from "@/components/ui/dialog";
 import { Button, IconButton } from "@/components/ui/button";
 import { Field, Input, Textarea } from "@/components/ui/form";
@@ -72,7 +73,11 @@ export function WorkoutFormDialog({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, workout?.id, template?.id]);
 
-  const knownExercises = useMemo(() => exerciseProgress(data.training.workouts).map((e) => e.name), [data.training.workouts]);
+  const knownExercises = useMemo(() => {
+    const mine = exerciseProgress(data.training.workouts).map((e) => e.name);
+    const seen = new Set(mine.map((n) => n.toLowerCase()));
+    return [...mine, ...EXERCISES.map((e) => e.name).filter((n) => !seen.has(n.toLowerCase()))];
+  }, [data.training.workouts]);
   const knownTitles = useMemo(
     () => [...new Set(data.training.workouts.map((w) => w.title))].sort((a, b) => a.localeCompare(b, "pt-BR")),
     [data.training.workouts],

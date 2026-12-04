@@ -18,6 +18,7 @@ import type {
   Run,
   StrengthWorkout,
   TrainingData,
+  WorkoutPlan,
   Book,
   MealLog,
   NutritionData,
@@ -51,6 +52,7 @@ import type {
   StudySessionInput,
   SubjectInput,
   WorkoutInput,
+  PlanInput,
   FaithEntryInput,
   GoalInput,
   TransactionInput,
@@ -145,7 +147,7 @@ export function setCheck(
 /* ---------- Treinamento ---------- */
 
 
-type TrainingCollection = keyof TrainingData;
+type TrainingCollection = Exclude<keyof TrainingData, "plans">;
 
 function withTraining(data: ForgeData, fn: (t: TrainingData) => TrainingData): ForgeData {
   return { ...data, training: fn(data.training) };
@@ -173,6 +175,29 @@ export function updateWorkout(data: ForgeData, id: string, input: WorkoutInput):
     ...t,
     workouts: t.workouts.map((w) => (w.id === id ? { id, createdAt: w.createdAt, ...input } : w)),
   }));
+}
+
+/* ---------- Fichas de treino ---------- */
+
+export function addPlan(data: ForgeData, input: PlanInput, now = new Date()): ForgeData {
+  const ts = now.toISOString();
+  const plan: WorkoutPlan = { ...input, id: newId(), createdAt: ts, updatedAt: ts };
+  return withTraining(data, (t) => ({ ...t, plans: [...(t.plans ?? []), plan] }));
+}
+
+export function updatePlan(data: ForgeData, id: string, input: PlanInput, now = new Date()): ForgeData {
+  return withTraining(data, (t) => ({
+    ...t,
+    plans: (t.plans ?? []).map((p) => (p.id === id ? { ...p, ...input, updatedAt: now.toISOString() } : p)),
+  }));
+}
+
+export function deletePlan(data: ForgeData, id: string): ForgeData {
+  return withTraining(data, (t) => ({ ...t, plans: (t.plans ?? []).filter((p) => p.id !== id) }));
+}
+
+export function restorePlan(data: ForgeData, plan: WorkoutPlan): ForgeData {
+  return withTraining(data, (t) => ({ ...t, plans: [...(t.plans ?? []).filter((p) => p.id !== plan.id), plan] }));
 }
 
 /** Um descanso por dia: registrar de novo no mesmo dia apenas atualiza a nota. */
