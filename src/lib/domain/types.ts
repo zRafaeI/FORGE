@@ -1,3 +1,4 @@
+import type { ThemeId } from "@/lib/theme/theme";
 /**
  * Modelo de domínio do FORGE.
  * Estes tipos são a fonte da verdade compartilhada entre interface, lógica e dados.
@@ -422,7 +423,7 @@ export interface ForgeData {
 }
 
 export interface AppearancePref {
-  theme: "forge" | "shine";
+  theme: ThemeId;
   mode: "light" | "dark" | "system";
 }
 

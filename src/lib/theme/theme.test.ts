@@ -66,3 +66,70 @@ describe("humor da mascote", () => {
     expect(moodFor({ ...tarde, complete: false, nowMin: 2 * 60 })).toBe("sono");
   });
 });
+
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { THEME_IDS, THEMES } from "./theme";
+import { unlockedThemes } from "@/features/appearance/appearance-settings";
+
+describe("paletas", () => {
+  const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
+  const tokens = (sel: string) => {
+    const i = css.indexOf(`html[data-theme="${sel}"]`);
+    const block = css.slice(i, css.indexOf("}", i));
+    return Object.fromEntries([...block.matchAll(/--color-([\w-]+):\s*(#[0-9a-fA-F]{6})/g)].map((m) => [m[1], m[2]]));
+  };
+  const lum = (h: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(h.slice(i, i + 2), 16) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const contrast = (a: string, b: string) => {
+    const [x, y] = [lum(a), lum(b)].sort((p, q) => p - q);
+    return (y + 0.05) / (x + 0.05);
+  };
+  const palettes = THEME_IDS.filter((id) => id !== "forge" && id !== "shine");
+
+  it("cada paleta tem versão clara e escura com todos os tokens", () => {
+    for (const id of palettes)
+      for (const v of ["light", "dark"]) {
+        const t = tokens(`${id}-${v}`);
+        expect(Object.keys(t).length, `${id}-${v}`).toBeGreaterThanOrEqual(26);
+        expect(t.bg).toBe(v === "light" ? THEMES[id].bar.light : THEMES[id].bar.dark);
+        expect(t.accent).toBe(v === "light" ? THEMES[id].swatch.light : THEMES[id].swatch.dark);
+      }
+  });
+  it("texto e botões passam de 4,5:1 em todas as paletas", () => {
+    for (const id of palettes)
+      for (const v of ["light", "dark"]) {
+        const t = tokens(`${id}-${v}`);
+        for (const [a, b] of [["ink", "bg"], ["muted", "bg"], ["faint", "bg"], ["accent", "bg"], ["on-accent", "accent"], ["on-accent", "accent-hi"], ["on-accent", "accent-lo"]])
+          expect(contrast(t[a], t[b]), `${id}-${v} ${a}/${b}`).toBeGreaterThanOrEqual(4.5);
+      }
+  });
+  it("resolve claro, escuro e automático", () => {
+    expect(resolveTheme({ theme: "oceano", mode: "dark" }, false)).toBe("oceano-dark");
+    expect(resolveTheme({ theme: "oceano", mode: "system" }, false)).toBe("oceano-light");
+    expect(barColor("rubi-dark")).toBe(THEMES.rubi.bar.dark);
+    expect(parseAppearance({ theme: "grafite", mode: "light" })).toEqual({ theme: "grafite", mode: "light" });
+  });
+  it("todos veem as paletas abertas; Shine só com o link da parceira", () => {
+    const open = unlockedThemes({});
+    expect(open).toEqual(expect.arrayContaining(["forge", ...palettes]));
+    expect(open).not.toContain("shine");
+    expect(unlockedThemes({ referral: { partner: "fshinebeauty" } })).toContain("shine");
+  });
+  it("script de início aplica a paleta salva", () => {
+    const attrs: Record<string, string> = {};
+    const store: Record<string, string> = { "forge:appearance": JSON.stringify({ theme: "ametista", mode: "dark" }) };
+    const g = {
+      localStorage: { getItem: (k: string) => store[k] ?? null },
+      window: { matchMedia: () => ({ matches: false }) },
+      document: { documentElement: { setAttribute: (k: string, v: string) => (attrs[k] = v), style: {} }, querySelectorAll: () => [] },
+    };
+    new Function("localStorage", "window", "document", THEME_BOOT_SCRIPT)(g.localStorage, g.window, g.document);
+    expect(attrs["data-theme"]).toBe("ametista-dark");
+  });
+});

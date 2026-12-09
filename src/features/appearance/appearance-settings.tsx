@@ -4,18 +4,19 @@ import { Segmented } from "@/components/ui/form";
 import { useForge } from "@/lib/store/forge-store";
 import { setAppearance } from "@/lib/store/actions";
 import { findPartner } from "@/lib/theme/partners";
-import { DEFAULT_APPEARANCE, THEMES, type ThemeId, type ThemeMode } from "@/lib/theme/theme";
+import { DEFAULT_APPEARANCE, THEME_IDS, THEMES, type ThemeId, type ThemeMode } from "@/lib/theme/theme";
+import { cn } from "@/components/ui/cn";
 
-/** Temas liberados para esta conta: FORGE sempre, e o da parceira pelo link. */
+/** Paletas liberadas para esta conta: todas as abertas, e a da parceira pelo link. */
 export function unlockedThemes(data: { appearance?: { theme: ThemeId }; referral?: { partner: string } }): ThemeId[] {
-  const set = new Set<ThemeId>(["forge"]);
+  const set = new Set<ThemeId>(THEME_IDS.filter((id) => !THEMES[id].partner));
   const partner = findPartner(data.referral?.partner);
   if (partner) set.add(partner.appearance.theme);
   if (data.appearance) set.add(data.appearance.theme);
   return [...set];
 }
 
-/** Seção "Aparência" em Ajustes: claro/escuro para todos; troca de tema só com tema de parceira liberado. */
+/** Seção "Aparência" em Ajustes: cor do app (paletas) e modo claro/escuro. */
 export function AppearanceSettings() {
   const { data, update } = useForge();
   const themes = unlockedThemes(data);
@@ -35,14 +36,39 @@ export function AppearanceSettings() {
         Aparência
       </h2>
       <div className="surface flex flex-col gap-5 rounded-lg p-5">
-        {themes.length > 1 && (
-        <Segmented<ThemeId>
-          label="Tema"
-          value={current.theme}
-          onChange={(theme) => change({ theme })}
-          options={themes.map((id) => ({ value: id, label: id === "shine" ? "Shine 💖" : THEMES[id].label }))}
-        />
-        )}
+        <fieldset className="flex flex-col gap-3">
+          <legend className="mb-3 text-sm font-medium">Cor do app</legend>
+          <div className="grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-8">
+            {themes.map((id) => {
+              const t = THEMES[id];
+              const on = id === current.theme;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="radio"
+                  aria-checked={on}
+                  onClick={() => change({ theme: id })}
+                  className="group flex flex-col items-center gap-2 rounded-md py-1 outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "relative flex size-12 items-center justify-center overflow-hidden rounded-full transition-transform duration-200 ease-forge group-active:scale-95",
+                      on ? "ring-2 ring-accent ring-offset-2 ring-offset-surface" : "ring-1 ring-line",
+                    )}
+                    style={{ background: `linear-gradient(135deg, ${t.bar.dark} 0 50%, ${t.bar.light} 50% 100%)` }}
+                  >
+                    <span className="size-6 rounded-full shadow-sm" style={{ background: `linear-gradient(135deg, ${t.swatch.dark} 0 50%, ${t.swatch.light} 50% 100%)` }} />
+                  </span>
+                  <span className={cn("text-xs", on ? "font-semibold text-ink" : "text-muted")}>
+                    {id === "shine" ? "Shine 💖" : t.label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
         {info.hasLight ? (
           <Segmented<ThemeMode>
             label="Modo"
