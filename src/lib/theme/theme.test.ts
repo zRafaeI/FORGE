@@ -90,7 +90,7 @@ describe("paletas", () => {
     const [x, y] = [lum(a), lum(b)].sort((p, q) => p - q);
     return (y + 0.05) / (x + 0.05);
   };
-  const palettes = THEME_IDS.filter((id) => id !== "forge" && id !== "shine");
+  const palettes = THEME_IDS.filter((id) => !THEMES[id].hidden && id !== "forge");
 
   it("cada paleta tem versão clara e escura com todos os tokens", () => {
     for (const id of palettes)
@@ -131,5 +131,16 @@ describe("paletas", () => {
     };
     new Function("localStorage", "window", "document", THEME_BOOT_SCRIPT)(g.localStorage, g.window, g.document);
     expect(attrs["data-theme"]).toBe("ametista-dark");
+  });
+});
+
+describe("tema Teia", () => {
+  it("fica escondido e é sempre escuro", () => {
+    expect(unlockedThemes({})).not.toContain("teia");
+    expect(unlockedThemes({ appearance: { theme: "teia" } })).toContain("teia");
+    expect(resolveTheme({ theme: "teia", mode: "light" }, false)).toBe("teia-dark");
+  });
+  it("tema desconhecido cai no FORGE em vez de quebrar", () => {
+    expect(resolveTheme({ theme: "neon" as never, mode: "dark" }, false)).toBe("forge");
   });
 });

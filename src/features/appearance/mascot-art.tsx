@@ -8,9 +8,9 @@ const INK = "#2b1d27";
 
 /**
  * Mascote do tema Shine: uma hamster com laço. Desenho próprio do FORGE.
- * Só aparece com o tema Shine ligado (classe .shine-only em globals.css).
+ * Só aparece com o tema Shine ligado (classes .shine-only e .art-shine em globals.css).
  */
-export function Mascot({ mood = "oi", size = 96, className, title }: { mood?: MascotMood; size?: number; className?: string; title?: string }) {
+function ShineMascot({ mood = "oi", size = 96, className, title }: { mood?: MascotMood; size?: number; className?: string; title?: string }) {
   const eyes =
     mood === "feliz" ? (
       <>
@@ -41,7 +41,7 @@ export function Mascot({ mood = "oi", size = 96, className, title }: { mood?: Ma
     />
   );
   return (
-    <svg viewBox="0 0 220 220" width={size} height={size} className={cn("mascot shrink-0", className)} role="img" aria-label={title ?? "Mascote Shine"}>
+    <svg viewBox="0 0 220 220" width={size} height={size} className={cn("mascot art-shine shrink-0", className)} role="img" aria-label={title ?? "Mascote Shine"}>
       <ellipse cx="110" cy="205" rx="70" ry="9" fill="#B8338F" opacity=".14" />
       <g className="mascot-body">
         <circle cx="62" cy="62" r="24" fill="#cfc4c0" />
@@ -90,3 +90,93 @@ export function Mascot({ mood = "oi", size = 96, className, title }: { mood?: Ma
   );
 }
 
+
+const DARK = "#1b0f12";
+const RED = "#FF2E3F";
+
+/**
+ * Mascote do tema Teia: uma aranhinha pendurada no fio. Desenho próprio do FORGE.
+ * Só aparece com o tema Teia ligado.
+ */
+function TeiaMascot({ mood = "oi", size = 96, className, title }: { mood?: MascotMood; size?: number; className?: string; title?: string }) {
+  const up = mood === "feliz";
+  // Patas: 4 de cada lado, dobradas no "joelho". Na comemoração, as da frente sobem.
+  const legs = [
+    { y: 108, kx: 46, ky: up ? 58 : 84, fx: 22, fy: up ? 40 : 104 },
+    { y: 124, kx: 36, ky: 104, fx: 14, fy: 136 },
+    { y: 140, kx: 40, ky: 160, fx: 20, fy: 182 },
+    { y: 154, kx: 56, ky: 182, fx: 42, fy: 204 },
+  ];
+  const eyes =
+    mood === "feliz" ? (
+      <>
+        <path d="M80 122 q11 -13 22 0" stroke="#fff" strokeWidth="6" fill="none" strokeLinecap="round" />
+        <path d="M118 122 q11 -13 22 0" stroke="#fff" strokeWidth="6" fill="none" strokeLinecap="round" />
+      </>
+    ) : mood === "sono" ? (
+      <>
+        <path d="M80 120 q11 9 22 0" stroke="#fff" strokeWidth="6" fill="none" strokeLinecap="round" />
+        <path d="M118 120 q11 9 22 0" stroke="#fff" strokeWidth="6" fill="none" strokeLinecap="round" />
+      </>
+    ) : (
+      <g className="mascot-blink">
+        <circle cx="91" cy="118" r="15" fill="#fff" />
+        <circle cx="129" cy="118" r="15" fill="#fff" />
+        <circle cx="94" cy="121" r="8.5" fill={DARK} />
+        <circle cx="126" cy="121" r="8.5" fill={DARK} />
+        <circle cx="97" cy="117" r="3" fill="#fff" />
+        <circle cx="129" cy="117" r="3" fill="#fff" />
+      </g>
+    );
+  return (
+    <svg viewBox="0 0 220 220" width={size} height={size} className={cn("mascot art-teia shrink-0", className)} role="img" aria-label={title ?? "Mascote Teia"}>
+      <line x1="110" y1="0" x2="110" y2="66" stroke="#d9c6c9" strokeWidth="2" strokeOpacity=".7" />
+      <ellipse cx="110" cy="212" rx="62" ry="7" fill={RED} opacity=".16" />
+      <g className="mascot-body">
+        {legs.map((l, i) => (
+          <g key={i} stroke={DARK} strokeWidth="9" fill="none" strokeLinecap="round" strokeLinejoin="round">
+            <path d={`M${88} ${l.y} Q${l.kx} ${l.ky - 18} ${l.kx} ${l.ky} T${l.fx} ${l.fy}`} />
+            <path d={`M${132} ${l.y} Q${220 - l.kx} ${l.ky - 18} ${220 - l.kx} ${l.ky} T${220 - l.fx} ${l.fy}`} />
+            <circle cx={l.fx} cy={l.fy} r="5" fill={RED} stroke="none" />
+            <circle cx={220 - l.fx} cy={l.fy} r="5" fill={RED} stroke="none" />
+          </g>
+        ))}
+        <circle cx="110" cy="130" r="62" fill={DARK} />
+        <path d="M54 150 a62 62 0 0 0 112 0 q-56 22 -112 0z" fill={RED} opacity=".9" />
+        <circle cx="96" cy="92" r="5" fill="#fff" opacity=".85" />
+        <circle cx="124" cy="92" r="5" fill="#fff" opacity=".85" />
+        <ellipse cx="84" cy="98" rx="20" ry="9" fill="#fff" opacity=".06" />
+        {eyes}
+        <ellipse cx="74" cy="142" rx="11" ry="7" fill={RED} opacity=".55" />
+        <ellipse cx="146" cy="142" rx="11" ry="7" fill={RED} opacity=".55" />
+        {mood === "sono" ? (
+          <ellipse cx="110" cy="146" rx="5" ry="6" fill={RED} />
+        ) : (
+          <path d="M100 141 q10 10 20 0" stroke="#fff" strokeWidth="4" fill="none" strokeLinecap="round" />
+        )}
+      </g>
+      {mood === "sono" ? (
+        <g fill="#FFC46B" fontWeight="800" fontFamily="system-ui, sans-serif" className="mascot-zz">
+          <text x="162" y="70" fontSize="30">z</text>
+          <text x="182" y="48" fontSize="22">z</text>
+        </g>
+      ) : mood === "feliz" ? (
+        <g fill={RED} className="mascot-sparkle">
+          <circle cx="40" cy="30" r="5" />
+          <circle cx="186" cy="34" r="4" />
+          <circle cx="196" cy="96" r="3" />
+        </g>
+      ) : null}
+    </svg>
+  );
+}
+
+/** Mascote do tema em uso (Shine ou Teia). O CSS mostra só a do tema ligado. */
+export function Mascot(props: { mood?: MascotMood; size?: number; className?: string; title?: string }) {
+  return (
+    <>
+      <ShineMascot {...props} />
+      <TeiaMascot {...props} />
+    </>
+  );
+}

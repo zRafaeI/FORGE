@@ -7,7 +7,7 @@
  * Automático (segue o celular).
  */
 
-export const THEME_IDS = ["forge", "oceano", "ametista", "rubi", "brasa", "ouro", "grafite", "shine"] as const;
+export const THEME_IDS = ["forge", "oceano", "ametista", "rubi", "brasa", "ouro", "grafite", "shine", "teia"] as const;
 export type ThemeId = (typeof THEME_IDS)[number];
 export const THEME_MODES = ["light", "dark", "system"] as const;
 export type ThemeMode = (typeof THEME_MODES)[number];
@@ -31,8 +31,8 @@ interface ThemeInfo {
   bar: { light: string; dark: string };
   /** Cor de destaque, para a amostra na escolha de paleta. */
   swatch: { light: string; dark: string };
-  /** Só aparece para quem chegou pelo link de uma parceira. */
-  partner?: boolean;
+  /** Tema escondido: só aparece para quem abriu o link dele (parceira ou /tema/<id>). */
+  hidden?: boolean;
 }
 
 export const THEMES: Record<ThemeId, ThemeInfo> = {
@@ -43,7 +43,8 @@ export const THEMES: Record<ThemeId, ThemeInfo> = {
   brasa: { id: "brasa", label: "Brasa", hasLight: true, bar: { light: "#FAF4F2", dark: "#1B0C05" }, swatch: { light: "#9A4703", dark: "#FF9251" } },
   ouro: { id: "ouro", label: "Ouro", hasLight: true, bar: { light: "#F7F5F1", dark: "#161003" }, swatch: { light: "#7A5E05", dark: "#DCAB07" } },
   grafite: { id: "grafite", label: "Grafite", hasLight: true, bar: { light: "#F5F6F6", dark: "#0F1113" }, swatch: { light: "#5C636B", dark: "#A9B4C2" } },
-  shine: { id: "shine", label: "Shine", hasLight: true, bar: { light: "#FFF6FC", dark: "#1C0F1A" }, swatch: { light: "#B8338F", dark: "#FCA5EA" }, partner: true },
+  shine: { id: "shine", label: "Shine", hasLight: true, bar: { light: "#FFF6FC", dark: "#1C0F1A" }, swatch: { light: "#B8338F", dark: "#FCA5EA" }, hidden: true },
+  teia: { id: "teia", label: "Teia", hasLight: false, bar: { light: "#0B0607", dark: "#0B0607" }, swatch: { light: "#FF2E3F", dark: "#FF2E3F" }, hidden: true },
 };
 
 export function isThemeId(v: unknown): v is ThemeId {
@@ -63,6 +64,8 @@ export function parseAppearance(v: unknown): Appearance | null {
 
 /** Decide qual versão mostrar. Temas sem versão clara são sempre escuros. */
 export function resolveTheme(a: Appearance, prefersDark: boolean): ResolvedTheme {
+  // Tema desconhecido (vindo de uma versão mais nova do app): cai no FORGE.
+  if (!isThemeId(a.theme)) a = { ...a, theme: "forge" };
   const info = THEMES[a.theme];
   const dark = !info.hasLight || a.mode === "dark" || (a.mode === "system" && prefersDark);
   if (a.theme === "forge" && dark) return "forge";

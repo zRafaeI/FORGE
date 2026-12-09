@@ -18,17 +18,20 @@ export function moodFor(opts: { complete: boolean; nowMin: number; wake: string;
   return night ? "sono" : "oi";
 }
 
-const LINES: Record<MascotMood, string> = {
-  oi: "Bora começar? 💖",
-  feliz: "Dia fechado! ✨",
-  sono: "Hora de descansar…",
+const LINES: Record<MascotMood, { shine: string; teia: string }> = {
+  oi: { shine: "Bora começar? 💖", teia: "Bora tecer o dia? 🕸️" },
+  feliz: { shine: "Dia fechado! ✨", teia: "Dia fechado! 🕷️" },
+  sono: { shine: "Hora de descansar…", teia: "Hora de descansar…" },
 };
 
 /** Mascote no topo da tela Hoje, com um balãozinho. */
 export function MascotGreeting({ mood }: { mood: MascotMood }) {
   return (
     <div className="shine-only flex-col items-center gap-1" aria-hidden>
-      <span className="whitespace-nowrap rounded-full bg-surface-2 px-2.5 py-1 text-[11px] font-medium text-muted">{LINES[mood]}</span>
+      <span className="whitespace-nowrap rounded-full bg-surface-2 px-2.5 py-1 text-[11px] font-medium text-muted">
+        <span className="art-shine">{LINES[mood].shine}</span>
+        <span className="art-teia">{LINES[mood].teia}</span>
+      </span>
       <Mascot mood={mood} size={92} className="mascot-bob" />
     </div>
   );
@@ -36,7 +39,7 @@ export function MascotGreeting({ mood }: { mood: MascotMood }) {
 
 const CELEBRATED_KEY = "forge:mascot-celebrated";
 
-/** Comemoração quando o dia é fechado (uma vez por dia, só no tema Shine). */
+/** Comemoração quando o dia é fechado (uma vez por dia, nos temas com mascote). */
 export function MascotCelebration() {
   const { data, status } = useForge();
   const today = toDateKey(new Date());
@@ -51,7 +54,7 @@ export function MascotCelebration() {
     const was = prev.current;
     prev.current = complete;
     if (was !== false || !complete) return; // só na virada para "completo" durante o uso
-    if (data.appearance?.theme !== "shine") return;
+    if (data.appearance?.theme !== "shine" && data.appearance?.theme !== "teia") return;
     try {
       if (localStorage.getItem(CELEBRATED_KEY) === today) return;
       localStorage.setItem(CELEBRATED_KEY, today);

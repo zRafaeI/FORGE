@@ -9,10 +9,10 @@ import { cn } from "@/components/ui/cn";
 
 /** Paletas liberadas para esta conta: todas as abertas, e a da parceira pelo link. */
 export function unlockedThemes(data: { appearance?: { theme: ThemeId }; referral?: { partner: string } }): ThemeId[] {
-  const set = new Set<ThemeId>(THEME_IDS.filter((id) => !THEMES[id].partner));
+  const set = new Set<ThemeId>(THEME_IDS.filter((id) => !THEMES[id].hidden));
   const partner = findPartner(data.referral?.partner);
   if (partner) set.add(partner.appearance.theme);
-  if (data.appearance) set.add(data.appearance.theme);
+  if (data.appearance && THEMES[data.appearance.theme]) set.add(data.appearance.theme);
   return [...set];
 }
 
@@ -62,7 +62,7 @@ export function AppearanceSettings() {
                     <span className="size-6 rounded-full shadow-sm" style={{ background: `linear-gradient(135deg, ${t.swatch.dark} 0 50%, ${t.swatch.light} 50% 100%)` }} />
                   </span>
                   <span className={cn("text-xs", on ? "font-semibold text-ink" : "text-muted")}>
-                    {id === "shine" ? "Shine 💖" : t.label}
+                    {id === "shine" ? "Shine 💖" : id === "teia" ? "Teia 🕸️" : t.label}
                   </span>
                 </button>
               );
