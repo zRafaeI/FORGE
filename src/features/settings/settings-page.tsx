@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronRight, Cloud, Download, HardDrive, Heart, LogOut, MessageSquarePlus, ShieldCheck, Upload } from "lucide-react";
+import { ChevronRight, Cloud, Download, HardDrive, Heart, LogOut, MessageSquarePlus, ShieldCheck, Upload, Wallet } from "lucide-react";
 import { DeleteAccount } from "./delete-account";
 import { AdminLink } from "@/features/admin/admin-link";
 import { feedbackAvailable, openFeedback } from "@/features/feedback/feedback-dialog";
@@ -159,6 +159,16 @@ export function SettingsPage() {
           <h2 id="data-title" className="type-title text-[15px]">
             Seus dados
           </h2>
+          {(data.finance.transactions.length > 0 || data.finance.goals.length > 0) && (
+            <Link href="/financas" className="surface flex items-center gap-4 rounded-lg p-5 text-sm hover:border-line">
+              <Wallet size={18} className="shrink-0 text-accent" />
+              <span className="min-w-0 flex-1">
+                <span className="block">Finanças</span>
+                <span className="block text-xs text-muted">Saiu do menu, mas seus registros continuam aqui.</span>
+              </span>
+              <ChevronRight size={16} className="text-faint" />
+            </Link>
+          )}
           {cloud ? (
             <div className="surface flex gap-4 rounded-lg p-5">
               <Cloud size={18} className="mt-0.5 shrink-0 text-accent" />
