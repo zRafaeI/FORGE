@@ -5,7 +5,7 @@ import { EvolutionPage } from "@/features/evolution/evolution-page";
 import { useMemo } from "react";
 import Link from "next/link";
 import { ChallengeCard } from "@/features/challenges/challenge-card";
-import { BookOpen, CalendarPlus, Dumbbell, HandHeart, Plus, Repeat, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarPlus, Dumbbell, HandHeart, Plus, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import type { CategoryId } from "@/lib/domain/types";
 import { useForge } from "@/lib/store/forge-store";
 import { useNow } from "@/lib/store/use-clock";
@@ -147,61 +147,36 @@ function DashboardContent({ now }: { now: Date }) {
             />
           )}
 
-          {/* Hábitos pendentes */}
-          <div className="mt-10">
-            <div className="mb-2 flex items-center justify-between gap-3">
-              <h2 className="type-title text-[15px]">Hábitos de hoje</h2>
-              <Button size="sm" variant="ghost" icon={<Plus size={15} />} onClick={() => actions.newHabit()}>
-                Novo hábito
-              </Button>
-            </div>
-            {habits.length ? (
-              <>
-                {openHabits.length > 0 ? (
+          {/* Hábitos: a seção saiu do app. Só quem já tinha hábitos continua vendo os de hoje, para não ficar nada pendente escondido. */}
+          {habits.length > 0 && (
+            <div className="mt-10">
+              <h2 className="type-title mb-2 text-[15px]">Hábitos de hoje</h2>
+              {openHabits.length > 0 ? (
+                <ul>
+                  {openHabits.map((i) => (
+                    <ItemRow key={i.id} item={i} {...handlers(i)} />
+                  ))}
+                </ul>
+              ) : (
+                <p className="py-3 text-sm text-muted">Todos os hábitos de hoje estão registrados.</p>
+              )}
+              {closedHabits > 0 && (
+                <details className="group mt-1">
+                  <summary className="cursor-pointer list-none py-2 text-[13px] text-faint hover:text-muted [&::-webkit-details-marker]:hidden">
+                    <span className="group-open:hidden">Mostrar {closedHabits} registrado{closedHabits > 1 ? "s" : ""}</span>
+                    <span className="hidden group-open:inline">Ocultar registrados</span>
+                  </summary>
                   <ul>
-                    {openHabits.map((i) => (
-                      <ItemRow key={i.id} item={i} {...handlers(i)} />
-                    ))}
+                    {habits
+                      .filter((h) => h.status)
+                      .map((i) => (
+                        <ItemRow key={i.id} item={i} {...handlers(i)} />
+                      ))}
                   </ul>
-                ) : (
-                  <p className="py-3 text-sm text-muted">Todos os hábitos de hoje estão registrados.</p>
-                )}
-                {closedHabits > 0 && (
-                  <details className="group mt-1">
-                    <summary className="cursor-pointer list-none py-2 text-[13px] text-faint hover:text-muted [&::-webkit-details-marker]:hidden">
-                      <span className="group-open:hidden">Mostrar {closedHabits} registrado{closedHabits > 1 ? "s" : ""}</span>
-                      <span className="hidden group-open:inline">Ocultar registrados</span>
-                    </summary>
-                    <ul>
-                      {habits
-                        .filter((h) => h.status)
-                        .map((i) => (
-                          <ItemRow key={i.id} item={i} {...handlers(i)} />
-                        ))}
-                    </ul>
-                  </details>
-                )}
-              </>
-            ) : (
-              <EmptyState
-                className="mt-3"
-                icon={<Repeat size={18} />}
-                title={data.habits.length ? "Nenhum hábito previsto hoje" : "Nenhum hábito ainda"}
-                description={
-                  data.habits.length
-                    ? "Seus hábitos estão programados para outros dias da semana."
-                    : "Hábitos são o que você repete até virar parte de você. Comece por um."
-                }
-                action={
-                  !data.habits.length && (
-                    <Button size="sm" variant="primary" icon={<Plus size={15} />} onClick={() => actions.newHabit()}>
-                      Criar hábito
-                    </Button>
-                  )
-                }
-              />
-            )}
-          </div>
+                </details>
+              )}
+            </div>
+          )}
         </section>
 
         {/* Coluna de progresso */}
