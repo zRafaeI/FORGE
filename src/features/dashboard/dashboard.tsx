@@ -27,6 +27,7 @@ import { ItemRow } from "@/features/shared/item-row";
 import { useItemActions } from "@/features/shared/use-item-actions";
 import { DayRuler } from "./day-ruler";
 import { RitualCard } from "@/features/ritual/ritual-card";
+import { ForjaCard } from "@/features/forja/forja-card";
 import { MascotGreeting, moodFor } from "@/features/appearance/mascot";
 import { InstallBanner } from "@/features/install/install-ui";
 
@@ -97,8 +98,11 @@ function DashboardContent({ now }: { now: Date }) {
         <MascotGreeting mood={moodFor({ complete: progress.ratio === 1, nowMin, wake: profile.wakeTime, sleep: profile.sleepTime })} />
       </header>
 
-      {/* Ritual: missão de manhã, fechar o dia à noite */}
-      <RitualCard today={today} items={items} nowMin={nowMin} onToggleItem={(i) => actions.toggle(i)} />
+      {/* Forja + ritual: a peça que você forja fechando os dias */}
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <ForjaCard today={today} />
+        <RitualCard today={today} items={items} nowMin={nowMin} onToggleItem={(i) => actions.toggle(i)} />
+      </div>
 
       {/* Régua do dia */}
       <DayRuler wake={profile.wakeTime} sleep={profile.sleepTime} nowMin={nowMin} items={items} />

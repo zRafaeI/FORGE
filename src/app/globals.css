@@ -841,3 +841,62 @@ html[data-theme^="teia"] body {
     transition-duration: 1ms !important;
   }
 }
+
+/* ---------- Forja ---------- */
+@keyframes forja-pulse {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
+}
+@keyframes forja-ember {
+  0% { transform: translateY(0); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(-46px); opacity: 0; }
+}
+@keyframes forja-runes {
+  0%, 100% { opacity: 0.55; }
+  50% { opacity: 1; }
+}
+.forja-pulse { animation: forja-pulse 2.4s ease-in-out infinite; }
+.forja-ember { animation: forja-ember 3s ease-out infinite; transform-box: fill-box; }
+.forja-runes { animation: forja-runes 2.8s ease-in-out infinite; filter: drop-shadow(0 0 3px var(--color-accent)); }
+.forja-hot path, .forja-hot rect { filter: drop-shadow(0 0 4px rgb(255 122 31 / 0.55)); }
+
+/* martelada */
+@keyframes forja-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes forja-swing {
+  0% { transform: rotate(-70deg) translate(10px, -20px); opacity: 0; }
+  20% { opacity: 1; }
+  55% { transform: rotate(-80deg) translate(10px, -30px); }
+  68% { transform: rotate(8deg) translate(0, 0); }
+  78% { transform: rotate(-12deg) translate(4px, -8px); }
+  100% { transform: rotate(-12deg) translate(4px, -8px); opacity: 1; }
+}
+@keyframes forja-pop {
+  0%, 64% { transform: scale(0.92); filter: brightness(0.7); }
+  70% { transform: scale(1.08); filter: brightness(1.6); }
+  100% { transform: scale(1); filter: brightness(1); }
+}
+@keyframes forja-spark {
+  0%, 66% { opacity: 0; transform: rotate(var(--a)) translateX(0) scale(1); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) scale(0.4); }
+}
+@keyframes forja-up { 0%, 70% { opacity: 0; transform: translateY(10px); } 100% { opacity: 1; transform: none; } }
+.forja-strike { animation: forja-fade 0.25s ease-out; }
+.forja-hammer { transform-origin: 70% 85%; animation: forja-swing 1s cubic-bezier(0.5, 0, 0.75, 0) forwards; }
+.forja-pop { animation: forja-pop 1.1s ease-out forwards; }
+.forja-text { animation: forja-up 1.4s ease-out forwards; }
+.forja-burst i {
+  position: absolute;
+  width: 7px;
+  height: 3px;
+  border-radius: 2px;
+  background: #ffc35c;
+  box-shadow: 0 0 8px #ff7a1f;
+  opacity: 0;
+  animation: forja-spark 1.2s ease-out forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .forja-pulse, .forja-ember, .forja-runes, .forja-hammer, .forja-pop, .forja-text, .forja-burst i, .forja-strike { animation: none; opacity: 1; }
+  .forja-burst i { display: none; }
+}

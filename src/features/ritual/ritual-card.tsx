@@ -14,6 +14,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/feedback";
 import { Input, Textarea } from "@/components/ui/form";
 import { cn } from "@/components/ui/cn";
+import { ForjaStrike } from "@/features/forja/forja-card";
 
 export const MOOD_EMOJI: Record<DayMood, string> = { 1: "😫", 2: "😕", 3: "😐", 4: "🙂", 5: "🔥" };
 const MOOD_LABEL: Record<DayMood, string> = { 1: "Péssimo", 2: "Ruim", 3: "Ok", 4: "Bom", 5: "Excelente" };
@@ -35,6 +36,7 @@ export function RitualCard({ today, items, nowMin, onToggleItem }: { today: stri
   const yesterday = data.rituals?.[addDays(today, -1)];
   const [missionOpen, setMissionOpen] = useState(false);
   const [closeOpen, setCloseOpen] = useState(false);
+  const [strike, setStrike] = useState(false);
 
   const missions: MissionView[] = useMemo(
     () =>
@@ -165,10 +167,13 @@ export function RitualCard({ today, items, nowMin, onToggleItem }: { today: stri
         onToggle={toggle}
         initial={{ mood: ritual?.mood, tomorrow: ritual?.tomorrow }}
         onSave={(input) => {
+          const first = !ritual?.closedAt;
           update((d) => closeDay(d, today, input));
-          toast({ message: "Dia fechado. Até amanhã 🔥" });
+          if (first) setStrike(true);
+          else toast({ message: "Fechamento atualizado." });
         }}
       />
+      <ForjaStrike open={strike} today={today} onDone={() => setStrike(false)} />
     </section>
   );
 }
