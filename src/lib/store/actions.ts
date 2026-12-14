@@ -10,6 +10,9 @@ import type {
   CheckStatus,
   DateKey,
   DailyReminder,
+  DayMood,
+  DayRitual,
+  Mission,
   AppearancePref,
   ForgeData,
   Habit,
@@ -608,7 +611,8 @@ export function setChallengePhoto(data: ForgeData, id: string, date: DateKey, pa
 /* ---------- Lembrete diário ---------- */
 
 export function setDailyReminder(data: ForgeData, reminder: DailyReminder): ForgeData {
-  return { ...data, dailyReminder: { enabled: reminder.enabled, time: reminder.time } };
+  const closedOn = reminder.closedOn ?? data.dailyReminder?.closedOn;
+  return { ...data, dailyReminder: { enabled: reminder.enabled, time: reminder.time, ...(closedOn ? { closedOn } : {}) } };
 }
 
 export function setAppearance(data: ForgeData, appearance: AppearancePref): ForgeData {
@@ -619,4 +623,48 @@ export function setAppearance(data: ForgeData, appearance: AppearancePref): Forg
 export function setReferral(data: ForgeData, partner: string, at: string): ForgeData {
   if (data.referral) return data;
   return { ...data, referral: { partner, at } };
+}
+
+/* ---------- Ritual do dia: missão e fechamento ---------- */
+
+const ritualOf = (data: ForgeData, date: DateKey): DayRitual => data.rituals?.[date] ?? { missions: [] };
+const withRitual = (data: ForgeData, date: DateKey, fn: (r: DayRitual) => DayRitual): ForgeData => ({
+  ...data,
+  rituals: { ...(data.rituals ?? {}), [date]: fn(ritualOf(data, date)) },
+});
+
+/** Define a missão do dia (até 3 itens). Mantém o "feito" das missões escritas que continuam. */
+export function setMissions(data: ForgeData, date: DateKey, missions: Omit<Mission, "id">[]): ForgeData {
+  return withRitual(data, date, (r) => ({
+    ...r,
+    missions: missions.slice(0, 3).map((m) => {
+      const same = r.missions.find((x) => (m.activityId ? x.activityId === m.activityId : !x.activityId && x.title === m.title));
+      return { id: same?.id ?? newId(), title: m.title.trim().slice(0, 80), ...(m.activityId ? { activityId: m.activityId } : { done: same?.done ?? false }) };
+    }),
+  }));
+}
+
+/** Marca ou desmarca uma missão escrita na hora (as da agenda são marcadas pelo compromisso). */
+export function toggleMission(data: ForgeData, date: DateKey, id: string): ForgeData {
+  return withRitual(data, date, (r) => ({ ...r, missions: r.missions.map((m) => (m.id === id && !m.activityId ? { ...m, done: !m.done } : m)) }));
+}
+
+/** Fecha o dia: nota, frase para amanhã e o aviso para o lembrete não tocar mais hoje. */
+export function closeDay(data: ForgeData, date: DateKey, input: { mood: DayMood; tomorrow?: string }, now = new Date()): ForgeData {
+  const next = withRitual(data, date, (r) => ({
+    ...r,
+    closedAt: now.toISOString(),
+    mood: input.mood,
+    ...(input.tomorrow?.trim() ? { tomorrow: input.tomorrow.trim().slice(0, 140) } : { tomorrow: undefined }),
+  }));
+  return next.dailyReminder ? { ...next, dailyReminder: { ...next.dailyReminder, closedOn: date } } : next;
+}
+
+/** Reabre o dia para editar o fechamento. */
+export function reopenDay(data: ForgeData, date: DateKey): ForgeData {
+  const next = withRitual(data, date, (r) => ({ ...r, closedAt: undefined }));
+  if (next.dailyReminder?.closedOn !== date) return next;
+  const { closedOn: _drop, ...rest } = next.dailyReminder;
+  void _drop;
+  return { ...next, dailyReminder: rest };
 }

@@ -33,12 +33,17 @@ describe("dailyPushFor", () => {
     expect(dailyPushFor(job({ lastDay: "2026-11-28" }), at("19:30")).due).toBe(false);
     expect(dailyPushFor(job({ lastDay: "2026-11-27" }), at("19:30")).due).toBe(true);
   });
-  it("não avisa quem já fechou o dia, e descanso conta como resolvido", () => {
+  it("com tudo resolvido, chama para fechar o dia; descanso conta como resolvido", () => {
     const all = [check("h1", "habit"), check("h2", "habit", "rest"), check("a1", "activity")];
-    expect(dailyPushFor(job({ checkIns: all }), at("19:30")).due).toBe(false);
+    expect(dailyPushFor(job({ checkIns: all }), at("19:30"))).toMatchObject({ due: true, title: "Hora de fechar o dia 🔥", body: "Você fez tudo hoje. Fecha o dia no FORGE em 30 segundos." });
   });
-  it("não avisa quem não tem nada previsto para hoje, nem quem desligou", () => {
-    expect(dailyPushFor(job({ habits: [habit("h9", "Só domingo", [0])], activities: [] }), at("19:30")).due).toBe(false); // 28/11/2026 é sábado
+  it("não avisa quem já fechou o dia no ritual da noite", () => {
+    expect(dailyPushFor(job({ reminder: { enabled: true, time: "19:00", closedOn: "2026-11-28" } }), at("19:30")).due).toBe(false);
+    // fechar o dia de ontem não vale para hoje
+    expect(dailyPushFor(job({ reminder: { enabled: true, time: "19:00", closedOn: "2026-11-27" } }), at("19:30")).due).toBe(true);
+  });
+  it("sem nada previsto, ainda chama para fechar o dia; quem desligou não recebe", () => {
+    expect(dailyPushFor(job({ habits: [habit("h9", "Só domingo", [0])], activities: [] }), at("19:30"))).toMatchObject({ due: true, body: "Como foi seu dia? Fecha ele no FORGE em 30 segundos." }); // 28/11/2026 é sábado
     expect(dailyPushFor(job({ reminder: { enabled: false, time: "19:00" } }), at("19:30")).due).toBe(false);
     expect(dailyPushFor(job({ reminder: null }), at("19:30")).due).toBe(false);
   });

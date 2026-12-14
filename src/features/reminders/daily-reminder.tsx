@@ -39,11 +39,11 @@ export function DailyReminderSettings() {
         checked={enabled}
         onChange={toggle}
         label="Lembrete diário"
-        description="No horário escolhido, o FORGE avisa se ainda faltar algum hábito ou compromisso do dia. Se você já fez tudo, ele não incomoda."
+        description="No horário escolhido, o FORGE te chama para fechar o dia e lembra o que ainda falta. Se você já fechou o dia, ele não incomoda."
       />
       {enabled && (
         <>
-          <Field label="Horário do lembrete" hint="Um bom momento costuma ser o fim da tarde, quando ainda dá tempo.">
+          <Field label="Horário do lembrete" hint="Um bom momento é umas 2 horas antes de dormir: ainda dá tempo de cumprir o que falta.">
             {(f) => (
               <Input
                 {...f}

@@ -397,6 +397,29 @@ export const EMPTY_CHALLENGES: ChallengeData = { joined: [], checks: {}, photos:
 export interface DailyReminder {
   enabled: boolean;
   time: TimeOfDay;
+  /** Último dia fechado no ritual da noite. O lembrete não toca num dia já fechado. */
+  closedOn?: DateKey;
+}
+
+/** Item da missão do dia: um compromisso da agenda (activityId) ou algo escrito na hora. */
+export interface Mission {
+  id: string;
+  title: string;
+  activityId?: string;
+  /** Só para missões escritas na hora; as da agenda seguem a marcação do compromisso. */
+  done?: boolean;
+}
+
+export const DAY_MOODS = [1, 2, 3, 4, 5] as const;
+export type DayMood = (typeof DAY_MOODS)[number];
+
+/** Ritual do dia: a missão de manhã e o fechamento à noite. */
+export interface DayRitual {
+  missions: Mission[];
+  closedAt?: string;
+  mood?: DayMood;
+  /** "Amanhã eu vou…" */
+  tomorrow?: string;
 }
 
 export const DEFAULT_DAILY_REMINDER_TIME = "19:00";
@@ -416,6 +439,8 @@ export interface ForgeData {
   challenges?: ChallengeData;
   /** Opcional: só existe para quem configurou o lembrete diário. */
   dailyReminder?: DailyReminder;
+  /** Opcional: missão e fechamento de cada dia. */
+  rituals?: Record<DateKey, DayRitual>;
   /** Opcional: tema escolhido (padrão: FORGE escuro). */
   appearance?: AppearancePref;
   /** Opcional: parceira pelo link de quem a pessoa chegou (fica a primeira). */

@@ -26,6 +26,7 @@ import { cn } from "@/components/ui/cn";
 import { ItemRow } from "@/features/shared/item-row";
 import { useItemActions } from "@/features/shared/use-item-actions";
 import { DayRuler } from "./day-ruler";
+import { RitualCard } from "@/features/ritual/ritual-card";
 import { MascotGreeting, moodFor } from "@/features/appearance/mascot";
 import { InstallBanner } from "@/features/install/install-ui";
 
@@ -95,6 +96,9 @@ function DashboardContent({ now }: { now: Date }) {
         </div>
         <MascotGreeting mood={moodFor({ complete: progress.ratio === 1, nowMin, wake: profile.wakeTime, sleep: profile.sleepTime })} />
       </header>
+
+      {/* Ritual: missão de manhã, fechar o dia à noite */}
+      <RitualCard today={today} items={items} nowMin={nowMin} onToggleItem={(i) => actions.toggle(i)} />
 
       {/* Régua do dia */}
       <DayRuler wake={profile.wakeTime} sleep={profile.sleepTime} nowMin={nowMin} items={items} />

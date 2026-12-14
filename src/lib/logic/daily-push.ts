@@ -44,7 +44,8 @@ export function dailyReminderText(input: { pendingHabits: number; pendingActivit
 
 /**
  * Decide se a pessoa recebe o lembrete diário agora: depois do horário escolhido
- * (no fuso dela), uma vez por dia e só se ainda faltar algo previsto para hoje.
+ * (no fuso dela), uma vez por dia e só se o dia ainda não foi fechado no ritual da noite.
+ * Se ainda falta algo, o texto lembra o que falta; se não, chama para fechar o dia.
  * Descanso conta como resolvido: quem descansou não é cobrado.
  */
 export function dailyPushFor(job: DailyPushJob, now: Date): { due: false } | { due: true; day: string; title: string; body: string } {
@@ -53,15 +54,21 @@ export function dailyPushFor(job: DailyPushJob, now: Date): { due: false } | { d
   const tz = job.subscriptions?.[0]?.time_zone ?? "America/Sao_Paulo";
   const wall = wallClock(now, tz);
   const today = `${wall.getFullYear()}-${pad(wall.getMonth() + 1)}-${pad(wall.getDate())}`;
-  if (job.lastDay === today) return { due: false };
+  if (job.lastDay === today || r.closedOn === today) return { due: false };
   const minutes = wall.getHours() * 60 + wall.getMinutes();
   const at = timeToMinutes(r.time);
   if (minutes < at || minutes >= Math.min(at + DAILY_WINDOW_MIN, 24 * 60)) return { due: false };
 
   const items = itemsForDay({ activities: job.activities ?? [], habits: job.habits ?? [], checkIns: job.checkIns ?? [] } as unknown as ForgeData, today);
-  if (!items.length) return { due: false };
   const pending = items.filter((i) => !i.status);
-  if (!pending.length) return { due: false };
+  // Tudo resolvido (ou nada previsto), mas o dia ainda não foi fechado: chama para o ritual da noite.
+  if (!pending.length)
+    return {
+      due: true,
+      day: today,
+      title: "Hora de fechar o dia 🔥",
+      body: items.length ? "Você fez tudo hoje. Fecha o dia no FORGE em 30 segundos." : "Como foi seu dia? Fecha ele no FORGE em 30 segundos.",
+    };
   const done = items.filter((i) => i.status === "done").length;
   const counted = items.filter((i) => i.status !== "rest").length;
   const text = dailyReminderText({
