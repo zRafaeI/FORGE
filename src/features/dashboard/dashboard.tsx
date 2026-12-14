@@ -1,5 +1,7 @@
 "use client";
 
+import { EvolutionPage } from "@/features/evolution/evolution-page";
+
 import { useMemo } from "react";
 import Link from "next/link";
 import { ChallengeCard } from "@/features/challenges/challenge-card";
@@ -387,6 +389,10 @@ function DashboardContent({ now }: { now: Date }) {
         <p className="mt-3 text-xs text-faint">
           Resumos baseados nos seus hábitos e atividades de cada categoria e nos registros de cada seção.
         </p>
+      </section>
+
+      <section aria-label="Sua evolução" className="border-t border-line-soft pt-12">
+        <EvolutionPage embedded />
       </section>
 
       {actions.dialogs}

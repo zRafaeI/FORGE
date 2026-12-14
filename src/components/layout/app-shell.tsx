@@ -48,10 +48,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     );
   if (!data.profile) return <OnboardingFlow />;
 
-  const isActive = (href: string) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/" || pathname.startsWith("/evolucao");
+    const item = NAV.find((n) => n.href === href);
+    return [href, ...(item?.also ?? [])].some((h) => pathname.startsWith(h));
+  };
   const available = NAV.filter((n) => n.available);
   const upcoming = NAV.filter((n) => !n.available);
-  const MOBILE_PRIMARY = ["/", "/rotina", "/habitos", "/treinamento"];
+  const MOBILE_PRIMARY = ["/", "/rotina", "/treinamento", "/estudos"];
   const mobilePrimary = available.filter((n) => MOBILE_PRIMARY.includes(n.href));
   const mobileSecondary = available.filter((n) => !MOBILE_PRIMARY.includes(n.href));
 

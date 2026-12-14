@@ -11,6 +11,7 @@ import { addDays, formatLongDate, formatShortDate, lastNDays, timeToMinutes } fr
 import { describeRecurrence } from "@/lib/logic/recurrence";
 import { indexCheckIns, itemsForDay, progressOf } from "@/lib/logic/stats";
 import { PageHeader } from "@/components/layout/page-header";
+import { RoutineTabs } from "@/components/layout/section-tabs";
 import { Button, IconButton } from "@/components/ui/button";
 import { Segmented, Select } from "@/components/ui/form";
 import { EmptyState } from "@/components/ui/feedback";
@@ -35,6 +36,7 @@ function RoutineContent({ today }: { today: string }) {
 
   return (
     <>
+      <RoutineTabs />
       <PageHeader
         title="Minha rotina"
         description="Os compromissos que estruturam seus dias. Defina horário, prioridade e repetição — o FORGE monta cada dia a partir deles."

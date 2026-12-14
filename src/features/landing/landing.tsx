@@ -234,7 +234,7 @@ const AREAS = [
   { title: "Rotina e hábitos", text: "Compromissos do dia, hábitos com sequência e a régua mostrando o que ainda dá tempo de fazer." },
   { title: "Corpo", text: "Corridas, treinos de força, água com lembrete e refeições registradas sem contar caloria." },
   { title: "Mente e fé", text: "Estudos com cronômetro, livros em andamento e um versículo novo por dia, se você quiser." },
-  { title: "Finanças", text: "Entradas, gastos e metas de economia. Simples, sem conectar banco nenhum." },
+  { title: "Evolução", text: "Calendário do mês, semanas comparadas e conquistas, tudo no fim do seu painel." },
 ];
 
 const PRINCIPLES = [

@@ -31,6 +31,7 @@ import {
   timerElapsedMs,
 } from "@/lib/logic/study";
 import { PageHeader, SectionTitle } from "@/components/layout/page-header";
+import { StudyTabs } from "@/components/layout/section-tabs";
 import { BarChart } from "@/components/ui/bar-chart";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
@@ -100,6 +101,7 @@ function StudyContent({ today }: { today: string }) {
 
   return (
     <>
+      <StudyTabs />
       <PageHeader
         title="Estudos"
         description="Tempo de estudo por matéria, metas semanais e acompanhamento de leitura."
