@@ -610,6 +610,14 @@ html[data-theme="grafite-light"] {
   }
 }
 
+/* Texto de ação destrutiva (apagar, excluir): vermelho legível no escuro e no claro. */
+.danger-text {
+  color: #ff8a7a;
+}
+html[data-theme$="-light"] .danger-text {
+  color: #b3261e;
+}
+
 /* Mascote: só aparece nos temas Shine e Teia, cada um com a sua. */
 .shine-only {
   display: none;

@@ -261,10 +261,10 @@ function Row({
 }) {
   const inner = (
     <>
-      <span className={cn("shrink-0", danger ? "text-danger-ink" : "text-accent")} aria-hidden>
+      <span className={cn("shrink-0", danger ? "danger-text" : "text-accent")} aria-hidden>
         {icon}
       </span>
-      <span className={cn("min-w-0 flex-1 text-[15px]", danger && "text-danger-ink")}>{label}</span>
+      <span className={cn("min-w-0 flex-1 text-[15px]", danger && "danger-text")}>{label}</span>
       {value && <span className="max-w-[45%] truncate text-[13px] text-muted">{value}</span>}
       {chevron && <ChevronRight size={16} className="shrink-0 text-faint" aria-hidden />}
     </>
