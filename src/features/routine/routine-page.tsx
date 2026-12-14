@@ -1,17 +1,21 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CalendarPlus, ChevronLeft, ChevronRight, Pencil, Plus, Trash2 } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, Moon, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
 import type { CategoryId } from "@/lib/domain/types";
 import { CATEGORY_IDS } from "@/lib/domain/types";
 import { CATEGORIES, PRIORITY_LABEL, PRIORITY_WEIGHT } from "@/lib/domain/categories";
 import { useForge } from "@/lib/store/forge-store";
 import { useToday } from "@/lib/store/use-clock";
-import { addDays, formatLongDate, formatShortDate, lastNDays, timeToMinutes } from "@/lib/logic/dates";
+import { addDays, formatDuration, formatLongDate, formatShortDate, fromDateKey, lastNDays, timeToMinutes } from "@/lib/logic/dates";
+import { weekStart } from "@/lib/logic/training";
+import type { DayItem } from "@/lib/logic/stats";
+import { CheckButton } from "@/components/ui/check";
+import { Menu } from "@/components/ui/menu";
+import type { ItemRowHandlers } from "@/features/shared/item-row";
 import { describeRecurrence } from "@/lib/logic/recurrence";
 import { indexCheckIns, itemsForDay, progressOf } from "@/lib/logic/stats";
 import { PageHeader } from "@/components/layout/page-header";
-import { RoutineTabs } from "@/components/layout/section-tabs";
 import { Button, IconButton } from "@/components/ui/button";
 import { Segmented, Select } from "@/components/ui/form";
 import { EmptyState } from "@/components/ui/feedback";
@@ -36,27 +40,33 @@ function RoutineContent({ today }: { today: string }) {
 
   return (
     <>
-      <RoutineTabs />
       <PageHeader
         title="Minha rotina"
-        description="Os compromissos que estruturam seus dias. Defina horário, prioridade e repetição — o FORGE monta cada dia a partir deles."
         actions={
           <Button variant="primary" icon={<Plus size={16} />} onClick={actions.newActivity}>
             Nova atividade
           </Button>
         }
       />
-      <Segmented
-        label="Visualização"
-        value={tab}
-        onChange={setTab}
-        className="mb-8 max-w-md"
-        options={[
-          { value: "dia", label: "Por dia" },
-          { value: "todas", label: `Todas (${data.activities.length})` },
-          { value: "historico", label: "Histórico" },
-        ]}
-      />
+      <nav aria-label="Visualização" className="-mt-2 mb-8 inline-flex rounded-full border border-line-soft bg-surface p-1">
+        {(
+          [
+            ["dia", "Dia"],
+            ["todas", `Todas (${data.activities.length})`],
+            ["historico", "Histórico"],
+          ] as const
+        ).map(([v, l]) => (
+          <button
+            key={v}
+            type="button"
+            aria-pressed={tab === v}
+            onClick={() => setTab(v)}
+            className={cn("rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors", tab === v ? "bg-surface-3 text-ink" : "text-muted hover:text-ink")}
+          >
+            {l}
+          </button>
+        ))}
+      </nav>
       {tab === "dia" && <DayView today={today} actions={actions} />}
       {tab === "todas" && <AllView actions={actions} />}
       {tab === "historico" && <HistoryView today={today} />}
@@ -67,99 +77,208 @@ function RoutineContent({ today }: { today: string }) {
 
 type Actions = ReturnType<typeof useItemActions>;
 
+const WD = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const PERIODS = [
+  { id: "manha", label: "Manhã", test: (m: number) => m < 12 * 60 },
+  { id: "tarde", label: "Tarde", test: (m: number) => m >= 12 * 60 && m < 18 * 60 },
+  { id: "noite", label: "Noite", test: (m: number) => m >= 18 * 60 },
+] as const;
+
 function DayView({ today, actions }: { today: string; actions: Actions }) {
   const { data } = useForge();
   const [date, setDate] = useState(today);
-  const [filter, setFilter] = useState<Filter>("todas");
   const index = useMemo(() => indexCheckIns(data.checkIns), [data.checkIns]);
   const all = useMemo(() => itemsForDay(data, date, index).filter((i) => i.kind === "activity"), [data, date, index]);
-  const items = all.filter((i) =>
-    filter === "todas" ? true : filter === "pendentes" ? !i.status : i.status === "done",
-  );
   const p = progressOf(all);
   const isToday = date === today;
   const isFuture = date > today;
   const nowMin = new Date().getHours() * 60 + new Date().getMinutes();
+  const ws = weekStart(date);
+  const week = Array.from({ length: 7 }, (_, k) => addDays(ws, k));
+  const next = isToday ? all.find((i) => !i.status && i.time && timeToMinutes(i.time) >= nowMin) : undefined;
+  const untimed = all.filter((i) => !i.time);
+  // A linha "agora" fica antes do primeiro compromisso que ainda vai acontecer hoje.
+  const afterNow = isToday ? all.find((i) => i.time && timeToMinutes(i.time) >= nowMin) : undefined;
+  const groups = PERIODS.map((g) => ({ ...g, items: all.filter((i) => i.time && g.test(timeToMinutes(i.time))) })).filter((g) => g.items.length);
+
+  const R = 22;
+  const C = 2 * Math.PI * R;
 
   return (
-    <section aria-label="Atividades do dia">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-1">
-          <IconButton label="Dia anterior" onClick={() => setDate((d) => addDays(d, -1))}>
-            <ChevronLeft size={18} />
-          </IconButton>
-          <h2 className="type-title min-w-0 px-2 text-lg" aria-live="polite">
-            {isToday ? "Hoje" : formatLongDate(date)}
-          </h2>
-          <IconButton label="Próximo dia" onClick={() => setDate((d) => addDays(d, 1))}>
-            <ChevronRight size={18} />
-          </IconButton>
-          {!isToday && (
-            <Button size="sm" variant="ghost" onClick={() => setDate(today)}>
-              Voltar para hoje
-            </Button>
-          )}
-        </div>
-        <Segmented
-          label="Filtro"
-          value={filter}
-          onChange={setFilter}
-          className="w-full sm:w-auto"
-          options={[
-            { value: "todas", label: "Todas" },
-            { value: "pendentes", label: "Pendentes" },
-            { value: "concluidas", label: "Concluídas" },
-          ]}
-        />
+    <section aria-label="Atividades do dia" className="max-w-3xl">
+      {/* Semana: toque no dia */}
+      <div className="mb-8 flex items-center gap-1">
+        <IconButton label="Semana anterior" onClick={() => setDate((d) => addDays(d, -7))}>
+          <ChevronLeft size={18} />
+        </IconButton>
+        <ol className="grid flex-1 grid-cols-7 gap-1.5">
+          {week.map((d) => {
+            const on = d === date;
+            const isT = d === today;
+            return (
+              <li key={d}>
+                <button
+                  type="button"
+                  onClick={() => setDate(d)}
+                  aria-pressed={on}
+                  aria-label={formatLongDate(d)}
+                  className={cn(
+                    "flex w-full flex-col items-center gap-1 rounded-xl py-2.5 transition-colors",
+                    on ? "bg-accent text-on-accent" : "text-muted hover:bg-surface-2 hover:text-ink",
+                  )}
+                >
+                  <span className="text-[11px] uppercase tracking-wide">{WD[fromDateKey(d).getDay()]}</span>
+                  <span className="num text-base font-semibold">{Number(d.slice(8))}</span>
+                  <span className={cn("size-1 rounded-full", isT ? (on ? "bg-on-accent" : "bg-accent") : "bg-transparent")} aria-hidden />
+                </button>
+              </li>
+            );
+          })}
+        </ol>
+        <IconButton label="Próxima semana" onClick={() => setDate((d) => addDays(d, 7))}>
+          <ChevronRight size={18} />
+        </IconButton>
       </div>
 
-      {all.length > 0 && (
-        <div className="mb-4 flex items-center gap-4 text-[13px] text-muted">
-          <Bar value={p.ratio} className="max-w-48 flex-1" />
-          <span className="num">
-            {p.done} de {p.counted} concluídas
-          </span>
+      {/* Resumo do dia */}
+      <div className="surface mb-10 flex items-center gap-5 rounded-xl p-5">
+        <svg viewBox="0 0 52 52" className="size-14 shrink-0 -rotate-90" aria-hidden>
+          <circle cx="26" cy="26" r={R} fill="none" stroke="var(--color-surface-3)" strokeWidth="5" />
+          <circle cx="26" cy="26" r={R} fill="none" stroke="var(--color-accent)" strokeWidth="5" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - (p.ratio ?? 0))} />
+        </svg>
+        <div className="min-w-0 flex-1">
+          <p className="type-title text-lg">{isToday ? "Hoje" : formatLongDate(date)}</p>
+          <p className="num text-[13px] text-muted">
+            {all.length ? `${p.done} de ${p.counted} concluídas` : "Nada programado"}
+            {next && (
+              <>
+                {" · "}Próximo: <span className="text-ink">{next.title}</span> às {next.time}
+              </>
+            )}
+          </p>
         </div>
-      )}
+        {!isToday && (
+          <Button size="sm" variant="ghost" onClick={() => setDate(today)}>
+            Hoje
+          </Button>
+        )}
+      </div>
 
-      {items.length ? (
-        <ul>
-          {items.map((i) => (
-            <ItemRow
-              key={i.id}
-              item={i}
-              past={isToday && !!i.time && timeToMinutes(i.time) < nowMin}
-              onToggle={() => actions.toggle(i, date)}
-              onRest={() => actions.toggleRest(i, date)}
-              onEdit={() => actions.edit(i.kind, i.id)}
-              onDelete={() => actions.askDelete(i.kind, i.id, i.title)}
-            />
-          ))}
-        </ul>
-      ) : all.length ? (
-        <p className="py-6 text-sm text-muted">
-          {filter === "pendentes" ? "Nenhuma pendência neste dia." : "Nada concluído neste dia ainda."}
-        </p>
-      ) : (
+      {all.length === 0 ? (
         <EmptyState
           icon={<CalendarPlus size={18} />}
           title="Dia livre"
-          description={
-            isFuture
-              ? "Nada programado para este dia. Atividades recorrentes e pontuais aparecem aqui."
-              : "Não havia atividades programadas para este dia."
-          }
+          description={isFuture ? "Nada programado para este dia. Atividades recorrentes e pontuais aparecem aqui." : "Não havia atividades programadas para este dia."}
           action={
             <Button size="sm" variant="primary" icon={<Plus size={15} />} onClick={actions.newActivity}>
               Criar atividade
             </Button>
           }
         />
-      )}
-      {isFuture && items.length > 0 && (
-        <p className="mt-4 text-xs text-faint">Dias futuros mostram o que está planejado. Você pode registrar quando chegar o dia.</p>
+      ) : (
+        <div className="flex flex-col gap-8">
+          {groups.map((g) => (
+            <div key={g.id}>
+              <h3 className="mb-2 text-[13px] font-medium text-faint">{g.label}</h3>
+              <ol className="relative">
+                {g.items.map((i) => {
+                  const m = timeToMinutes(i.time!);
+                  return (
+                    <TimelineItem
+                      key={i.id}
+                      item={i}
+                      nowBefore={afterNow?.id === i.id}
+                      late={isToday && !i.status && m < nowMin}
+                      isNext={next?.id === i.id}
+                      onToggle={() => actions.toggle(i, date)}
+                      onRest={() => actions.toggleRest(i, date)}
+                      onEdit={() => actions.edit(i.kind, i.id)}
+                      onDelete={() => actions.askDelete(i.kind, i.id, i.title)}
+                    />
+                  );
+                })}
+              </ol>
+            </div>
+          ))}
+          {untimed.length > 0 && (
+            <div>
+              <h3 className="mb-2 text-[13px] font-medium text-faint">Sem horário</h3>
+              <ol>
+                {untimed.map((i) => (
+                  <TimelineItem
+                    key={i.id}
+                    item={i}
+                    onToggle={() => actions.toggle(i, date)}
+                    onRest={() => actions.toggleRest(i, date)}
+                    onEdit={() => actions.edit(i.kind, i.id)}
+                    onDelete={() => actions.askDelete(i.kind, i.id, i.title)}
+                  />
+                ))}
+              </ol>
+            </div>
+          )}
+          {isFuture && <p className="text-xs text-faint">Dias futuros mostram o que está planejado. Você registra quando chegar o dia.</p>}
+        </div>
       )}
     </section>
+  );
+}
+
+/** Linha da linha do tempo: horário à esquerda, trilho com a cor da área, cartão e o check. */
+function TimelineItem({
+  item,
+  nowBefore,
+  late,
+  isNext,
+  ...h
+}: { item: DayItem; nowBefore?: boolean; late?: boolean; isNext?: boolean } & ItemRowHandlers) {
+  const done = item.status === "done";
+  const rest = item.status === "rest";
+  const cat = CATEGORIES[item.category];
+  return (
+    <li className="relative grid grid-cols-[3.25rem_1rem_minmax(0,1fr)] gap-x-3">
+      {nowBefore && (
+        <div className="col-span-3 mb-2 flex items-center gap-2 text-[11px] font-semibold text-accent" aria-label="Agora">
+          <span className="w-[3.25rem] text-right">agora</span>
+          <span className="size-2 rounded-full bg-accent shadow-[0_0_10px_var(--color-accent)]" />
+          <span className="h-px flex-1 bg-accent/60" />
+        </div>
+      )}
+      <span className={cn("num pt-4 text-right text-sm", late ? "text-warn" : done || rest ? "text-faint" : "text-muted")}>{item.time ?? "—"}</span>
+      <span className="relative flex justify-center" aria-hidden>
+        <span className="absolute inset-y-0 w-px bg-line-soft" />
+        <span className="relative mt-5 size-2.5 rounded-full ring-4 ring-bg" style={{ background: done || rest ? "var(--color-faint)" : cat.tone }} />
+      </span>
+      <div
+        className={cn(
+          "group mb-2.5 flex items-center gap-3 rounded-xl border px-4 py-3 transition-colors",
+          isNext ? "border-accent/50 bg-accent/5" : "border-line-soft bg-surface",
+          (done || rest) && "opacity-60",
+        )}
+      >
+        <div className="min-w-0 flex-1">
+          <p className={cn("truncate text-[15px]", done && "line-through decoration-faint")}>{item.title}</p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-2.5 text-xs text-faint">
+            <span>{cat.label}</span>
+            {item.durationMin ? <span>{formatDuration(item.durationMin)}</span> : null}
+            {item.priority === "alta" && !done && <span className="text-accent">Prioridade alta</span>}
+            {isNext && <span className="font-medium text-accent">Próximo</span>}
+            {rest && <span>Em descanso hoje</span>}
+          </p>
+        </div>
+        <Menu
+          label={`Ações de ${item.title}`}
+          items={[
+            rest
+              ? { label: "Retomar hoje", icon: <RotateCcw size={14} />, onSelect: h.onRest }
+              : { label: "Descansar hoje", icon: <Moon size={14} />, onSelect: h.onRest },
+            { label: "Editar", icon: <Pencil size={14} />, onSelect: h.onEdit },
+            { label: "Excluir", icon: <Trash2 size={14} />, onSelect: h.onDelete, danger: true },
+          ]}
+        />
+        <CheckButton status={item.status} onToggle={h.onToggle} label={item.title} />
+      </div>
+    </li>
   );
 }
 

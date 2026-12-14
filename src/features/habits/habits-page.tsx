@@ -11,7 +11,6 @@ import { formatLongDate, formatShortDate } from "@/lib/logic/dates";
 import { describeRecurrence } from "@/lib/logic/recurrence";
 import { checkKey, habitHistory, habitRate, habitStreak, indexCheckIns, type CheckIndex, type HabitDayState } from "@/lib/logic/stats";
 import { PageHeader } from "@/components/layout/page-header";
-import { RoutineTabs } from "@/components/layout/section-tabs";
 import { DailyReminderButton, notifyChecked } from "@/features/reminders/daily-reminder";
 import { Button } from "@/components/ui/button";
 import { CheckButton } from "@/components/ui/check";
@@ -37,7 +36,6 @@ function HabitsContent({ today }: { today: string }) {
 
   return (
     <>
-      <RoutineTabs />
       <PageHeader
         title="Hábitos"
         description="Comportamentos que você repete até virarem parte de você. Toque num dia da grade para corrigir um registro passado."

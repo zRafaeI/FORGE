@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { BarChart3, Bell, ChevronRight, Download, Eraser, Heart, LogOut, MessageSquarePlus, Palette, ShieldCheck, Smartphone, Trash2, Upload, Wallet } from "lucide-react";
+import { BarChart3, Bell, ChevronRight, Download, Eraser, Heart, LogOut, MessageSquarePlus, Palette, ShieldCheck, Smartphone, Trash2, Upload } from "lucide-react";
 import { DeleteAccount } from "./delete-account";
 import { isAdmin } from "@/lib/challenges/client";
 import { useInstall } from "@/features/install/use-install";
@@ -101,7 +101,6 @@ export function SettingsPage() {
   const themeInfo = THEMES[theme.theme] ?? THEMES.forge;
   const modeLabel = !themeInfo.hasLight ? "Escuro" : theme.mode === "light" ? "Claro" : theme.mode === "dark" ? "Escuro" : "Automático";
   const reminder = data.dailyReminder?.enabled ? data.dailyReminder.time : "Desligado";
-  const hasFinance = data.finance.transactions.length > 0 || data.finance.goals.length > 0;
   const showInstall = install !== null && install.kind !== "installed";
 
   return (
@@ -151,7 +150,6 @@ export function SettingsPage() {
           <Row icon={<ShieldCheck size={18} />} label="Privacidade" href="/privacidade" />
           <Row icon={<Download size={18} />} label="Exportar backup" onClick={download} chevron={false} />
           <Row icon={<Upload size={18} />} label="Importar backup" onClick={() => fileRef.current?.click()} chevron={false} />
-          {hasFinance && <Row icon={<Wallet size={18} />} label="Finanças" value="registros antigos" href="/financas" />}
         </Group>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onFile} />
 
