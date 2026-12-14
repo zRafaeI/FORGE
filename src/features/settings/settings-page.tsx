@@ -1,10 +1,13 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { ChevronRight, Cloud, Download, HardDrive, Heart, LogOut, MessageSquarePlus, ShieldCheck, Upload, Wallet } from "lucide-react";
+import { BarChart3, Bell, ChevronRight, Download, Eraser, Heart, LogOut, MessageSquarePlus, Palette, ShieldCheck, Smartphone, Trash2, Upload, Wallet } from "lucide-react";
 import { DeleteAccount } from "./delete-account";
-import { AdminLink } from "@/features/admin/admin-link";
+import { isAdmin } from "@/lib/challenges/client";
+import { useInstall } from "@/features/install/use-install";
+import { DEFAULT_APPEARANCE, THEMES } from "@/lib/theme/theme";
+import { cn } from "@/components/ui/cn";
 import { feedbackAvailable, openFeedback } from "@/features/feedback/feedback-dialog";
 import { CATEGORIES } from "@/lib/domain/categories";
 import { CATEGORY_IDS, type CategoryId } from "@/lib/domain/types";
@@ -16,7 +19,7 @@ import { InstallSection } from "@/features/install/install-ui";
 import { toDateKey } from "@/lib/logic/dates";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
-import { ConfirmDialog } from "@/components/ui/dialog";
+import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Field, Input, Toggle } from "@/components/ui/form";
 import { useToast } from "@/components/ui/feedback";
 import { supabaseConfigured } from "@/lib/data/supabase-client";
@@ -43,6 +46,12 @@ export function SettingsPage() {
   const [faith, setFaith] = useState(p.faithEnabled);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirmReset, setConfirmReset] = useState(false);
+  const [panel, setPanel] = useState<"profile" | "appearance" | "reminder" | "install" | null>(null);
+  const install = useInstall();
+  const [admin, setAdmin] = useState(false);
+  useEffect(() => {
+    void isAdmin().then(setAdmin);
+  }, []);
   const fileRef = useRef<HTMLInputElement>(null);
 
   const dirty =
@@ -62,6 +71,7 @@ export function SettingsPage() {
     setErrors({});
     update((d) => updateProfile(d, r.data));
     toast({ message: "Perfil salvo." });
+    setPanel(null);
   }
 
   function download() {
@@ -87,16 +97,80 @@ export function SettingsPage() {
     }
   }
 
+  const theme = data.appearance ?? DEFAULT_APPEARANCE;
+  const themeInfo = THEMES[theme.theme] ?? THEMES.forge;
+  const modeLabel = !themeInfo.hasLight ? "Escuro" : theme.mode === "light" ? "Claro" : theme.mode === "dark" ? "Escuro" : "Automático";
+  const reminder = data.dailyReminder?.enabled ? data.dailyReminder.time : "Desligado";
+  const hasFinance = data.finance.transactions.length > 0 || data.finance.goals.length > 0;
+  const showInstall = install !== null && install.kind !== "installed";
+
   return (
     <>
-      <PageHeader title="Configurações" description="Seu perfil, o ritmo do seu dia e o controle dos seus dados." />
+      <PageHeader title="Configurações" />
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-12">
-        <form onSubmit={save} className="flex flex-col gap-6" noValidate aria-labelledby="profile-title">
-          <h2 id="profile-title" className="type-title text-[15px]">
-            Perfil e ritmo
-          </h2>
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-8">
+        <button
+          type="button"
+          onClick={() => setPanel("profile")}
+          className="surface flex items-center gap-4 rounded-xl p-4 text-left transition-colors hover:border-line-strong"
+        >
+          <span className="type-title flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-lg text-on-accent" aria-hidden>
+            {p.name.trim().charAt(0).toUpperCase() || "F"}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-medium">{p.name}</span>
+            <span className="block truncate text-[13px] text-muted">{cloud ? auth.user!.email : "Salvo neste navegador"}</span>
+            {cloud && SYNC_LABEL[syncStatus] && <span className="block text-xs text-faint" role="status">{SYNC_LABEL[syncStatus]}</span>}
+          </span>
+          <ChevronRight size={17} className="shrink-0 text-faint" aria-hidden />
+        </button>
+
+        <Group title="Preferências">
+          <Row icon={<Palette size={18} />} label="Aparência" value={`${themeInfo.label} · ${modeLabel}`} onClick={() => setPanel("appearance")} />
+          {supabaseConfigured && <Row icon={<Bell size={18} />} label="Lembrete diário" value={reminder} onClick={() => setPanel("reminder")} />}
+        </Group>
+
+        <Group title="FORGE">
+          {showInstall && (
+            <Row
+              icon={<Smartphone size={18} />}
+              label="Instalar o app"
+              onClick={async () => {
+                if (install!.kind === "prompt") {
+                  if (await install!.install()) toast({ message: "FORGE instalado." });
+                } else setPanel("install");
+              }}
+            />
+          )}
+          {feedbackAvailable && <Row icon={<MessageSquarePlus size={18} />} label="Enviar sugestão" onClick={openFeedback} />}
+          <Row icon={<Heart size={18} />} label="Apoiar o FORGE" href="/apoiar" />
+          {admin && <Row icon={<BarChart3 size={18} />} label="Painel do FORGE" value="só você vê" href="/admin" />}
+        </Group>
+
+        <Group title="Dados e privacidade">
+          <Row icon={<ShieldCheck size={18} />} label="Privacidade" href="/privacidade" />
+          <Row icon={<Download size={18} />} label="Exportar backup" onClick={download} chevron={false} />
+          <Row icon={<Upload size={18} />} label="Importar backup" onClick={() => fileRef.current?.click()} chevron={false} />
+          {hasFinance && <Row icon={<Wallet size={18} />} label="Finanças" value="registros antigos" href="/financas" />}
+        </Group>
+        <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onFile} />
+
+        <Group>
+          {cloud && <Row icon={<LogOut size={18} />} label="Sair da conta" onClick={() => void auth.signOut()} chevron={false} />}
+          <Row icon={<Eraser size={18} />} label="Apagar todos os dados" onClick={() => setConfirmReset(true)} danger chevron={false} />
+          {cloud && (
+            <DeleteAccount
+              renderTrigger={(open) => <Row icon={<Trash2 size={18} />} label="Excluir conta" onClick={open} danger chevron={false} />}
+            />
+          )}
+        </Group>
+        <p className="-mt-4 text-center text-xs text-faint">
+          {data.activities.length} atividades, {data.habits.length} hábitos e {data.checkIns.length} registros guardados.
+        </p>
+      </div>
+
+      <Dialog open={panel === "profile"} onClose={() => setPanel(null)} title="Perfil e ritmo" size="sm">
+        <form onSubmit={save} className="flex flex-col gap-6" noValidate aria-label="Perfil e ritmo">
           <Field label="Nome" error={errors.name}>
             {(f) => <Input {...f} value={name} onChange={(e) => setName(e.target.value)} />}
           </Field>
@@ -112,11 +186,7 @@ export function SettingsPage() {
             <p className="mb-2 text-[13px] font-medium text-muted">Áreas de foco</p>
             <div className="flex flex-wrap gap-2" role="group" aria-label="Áreas de foco">
               {CATEGORY_IDS.map((c) => (
-                <Toggle
-                  key={c}
-                  pressed={areas.includes(c)}
-                  onChange={(on) => setAreas((a) => (on ? [...a, c] : a.filter((x) => x !== c)))}
-                >
+                <Toggle key={c} pressed={areas.includes(c)} onChange={(on) => setAreas((a) => (on ? [...a, c] : a.filter((x) => x !== c)))}>
                   {CATEGORIES[c].label}
                 </Toggle>
               ))}
@@ -124,135 +194,26 @@ export function SettingsPage() {
             {errors.focusAreas && <p className="mt-2 text-xs text-warn">{errors.focusAreas}</p>}
           </div>
           <label className="flex items-start gap-3 rounded-md border border-line-soft bg-surface p-4">
-            <input
-              type="checkbox"
-              checked={faith}
-              onChange={(e) => setFaith(e.target.checked)}
-              className="mt-0.5 size-4 accent-accent"
-            />
+            <input type="checkbox" checked={faith} onChange={(e) => setFaith(e.target.checked)} className="mt-0.5 size-4 accent-accent" />
             <span>
               <span className="block text-sm">Usar a seção Fé e propósito</span>
-              <span className="mt-0.5 block text-xs leading-relaxed text-faint">
-                Opcional. Ativa o diário de devocional, leitura, oração e gratidão e o resumo no dashboard. Desativar não apaga registros.
-              </span>
+              <span className="mt-0.5 block text-xs leading-relaxed text-faint">Desativar não apaga registros.</span>
             </span>
           </label>
-          <div>
-            <Button type="submit" variant="primary" disabled={!dirty}>
-              Salvar perfil
-            </Button>
-          </div>
+          <Button type="submit" variant="primary" disabled={!dirty}>
+            Salvar perfil
+          </Button>
         </form>
-        <AppearanceSettings />
-
-        {supabaseConfigured && (
-          <section className="flex flex-col gap-6" aria-labelledby="reminders-title">
-            <h2 id="reminders-title" className="type-title text-[15px]">
-              Lembretes
-            </h2>
-            <DailyReminderSettings />
-          </section>
-        )}
-        </div>
-
-        <section className="flex flex-col gap-6" aria-labelledby="data-title">
-          <h2 id="data-title" className="type-title text-[15px]">
-            Seus dados
-          </h2>
-          {(data.finance.transactions.length > 0 || data.finance.goals.length > 0) && (
-            <Link href="/financas" className="surface flex items-center gap-4 rounded-lg p-5 text-sm hover:border-line">
-              <Wallet size={18} className="shrink-0 text-accent" />
-              <span className="min-w-0 flex-1">
-                <span className="block">Finanças</span>
-                <span className="block text-xs text-muted">Saiu do menu, mas seus registros continuam aqui.</span>
-              </span>
-              <ChevronRight size={16} className="text-faint" />
-            </Link>
-          )}
-          {cloud ? (
-            <div className="surface flex gap-4 rounded-lg p-5">
-              <Cloud size={18} className="mt-0.5 shrink-0 text-accent" />
-              <div className="min-w-0 flex-1 text-sm leading-relaxed">
-                <p>Sincronizados com sua conta</p>
-                <p className="truncate text-muted">{auth.user!.email}</p>
-                <p className="mt-2 text-xs text-faint" role="status">
-                  {SYNC_LABEL[syncStatus]}
-                </p>
-                <Button size="sm" variant="ghost" className="mt-3 -ml-3" icon={<LogOut size={15} />} onClick={() => void auth.signOut()}>
-                  Sair da conta
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <div className="surface flex gap-4 rounded-lg p-5">
-              <HardDrive size={18} className="mt-0.5 shrink-0 text-accent" />
-              <div className="text-sm leading-relaxed">
-                <p>Salvos neste navegador</p>
-                <p className="mt-1 text-muted">
-                  Tudo fica no armazenamento local deste dispositivo — nada é enviado para servidores. Exporte backups regularmente.
-                </p>
-              </div>
-            </div>
-          )}
-          <InstallSection />
-          <AdminLink />
-          {feedbackAvailable && (
-            <button
-              type="button"
-              onClick={openFeedback}
-              className="surface group flex items-center gap-4 rounded-lg p-5 text-left transition-colors hover:border-line-strong"
-            >
-              <MessageSquarePlus size={20} className="shrink-0 text-accent" aria-hidden />
-              <div className="min-w-0 flex-1 text-sm leading-relaxed">
-                <p>Enviar sugestão</p>
-                <p className="mt-1 text-muted">Ideias, problemas ou elogios vão direto para quem faz o FORGE.</p>
-              </div>
-              <ChevronRight size={17} className="shrink-0 text-faint transition-colors group-hover:text-ink" aria-hidden />
-            </button>
-          )}
-          <Link href="/privacidade" className="surface group flex items-center gap-4 rounded-lg p-5 transition-colors hover:border-line-strong">
-            <ShieldCheck size={20} className="shrink-0 text-accent" aria-hidden />
-            <div className="min-w-0 flex-1 text-sm leading-relaxed">
-              <p>Privacidade</p>
-              <p className="mt-1 text-muted">O que o FORGE guarda, quem vê e como apagar tudo.</p>
-            </div>
-            <ChevronRight size={17} className="shrink-0 text-faint transition-colors group-hover:text-ink" aria-hidden />
-          </Link>
-          <Link href="/apoiar" className="surface group flex items-center gap-4 rounded-lg p-5 transition-colors hover:border-line-strong">
-            <Heart size={20} className="shrink-0 text-accent" aria-hidden />
-            <div className="min-w-0 flex-1 text-sm leading-relaxed">
-              <p>Apoiar o FORGE</p>
-              <p className="mt-1 text-muted">O app é gratuito. Se quiser, você pode contribuir com qualquer valor pelo Pix.</p>
-            </div>
-            <ChevronRight size={17} className="shrink-0 text-faint transition-colors group-hover:text-ink" aria-hidden />
-          </Link>
-          <div className="flex flex-wrap gap-2">
-            <Button icon={<Download size={16} />} onClick={download}>
-              Exportar backup
-            </Button>
-            <Button icon={<Upload size={16} />} onClick={() => fileRef.current?.click()}>
-              Importar backup
-            </Button>
-            <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={onFile} />
-          </div>
-          <p className="text-xs text-faint">
-            {data.activities.length} atividades, {data.habits.length} hábitos e {data.checkIns.length} registros armazenados.
-          </p>
-
-          <div className="mt-6 border-t border-line-soft pt-6">
-            <p className="text-sm">Apagar todos os dados</p>
-            <p className="mt-1 text-xs leading-relaxed text-faint">
-              {cloud
-                ? "Remove perfil, rotina, hábitos e todo o histórico da sua conta e deste navegador, e reinicia a configuração inicial. A conta continua existindo."
-                : "Remove perfil, rotina, hábitos e histórico deste navegador e reinicia a configuração inicial."}
-            </p>
-            <Button variant="danger" size="sm" className="mt-4" onClick={() => setConfirmReset(true)}>
-              Apagar dados
-            </Button>
-          </div>
-          {cloud && <DeleteAccount />}
-        </section>
-      </div>
+      </Dialog>
+      <Dialog open={panel === "appearance"} onClose={() => setPanel(null)} title="Aparência" size="sm">
+        <AppearanceSettings bare />
+      </Dialog>
+      <Dialog open={panel === "reminder"} onClose={() => setPanel(null)} title="Lembrete diário" size="sm">
+        <DailyReminderSettings />
+      </Dialog>
+      <Dialog open={panel === "install"} onClose={() => setPanel(null)} title="Instalar o FORGE" size="sm">
+        <InstallSection />
+      </Dialog>
 
       <ConfirmDialog
         open={confirmReset}
@@ -267,5 +228,59 @@ export function SettingsPage() {
         confirmLabel="Apagar tudo"
       />
     </>
+  );
+}
+
+/* ---------- Lista agrupada, no estilo das configurações do celular ---------- */
+
+function Group({ title, children }: { title?: string; children: ReactNode }) {
+  return (
+    <section aria-label={title}>
+      {title && <h2 className="mb-2 px-1 text-[13px] font-medium text-muted">{title}</h2>}
+      <ul className="surface divide-y divide-line-soft overflow-hidden rounded-xl">{children}</ul>
+    </section>
+  );
+}
+
+function Row({
+  icon,
+  label,
+  value,
+  href,
+  onClick,
+  danger = false,
+  chevron = true,
+}: {
+  icon: ReactNode;
+  label: string;
+  value?: string;
+  href?: string;
+  onClick?: () => void;
+  danger?: boolean;
+  chevron?: boolean;
+}) {
+  const inner = (
+    <>
+      <span className={cn("shrink-0", danger ? "text-danger-ink" : "text-accent")} aria-hidden>
+        {icon}
+      </span>
+      <span className={cn("min-w-0 flex-1 text-[15px]", danger && "text-danger-ink")}>{label}</span>
+      {value && <span className="max-w-[45%] truncate text-[13px] text-muted">{value}</span>}
+      {chevron && <ChevronRight size={16} className="shrink-0 text-faint" aria-hidden />}
+    </>
+  );
+  const cls = "flex min-h-14 w-full items-center gap-3.5 px-4 py-3 text-left transition-colors hover:bg-surface-2";
+  return (
+    <li>
+      {href ? (
+        <Link href={href} className={cls}>
+          {inner}
+        </Link>
+      ) : (
+        <button type="button" onClick={onClick} className={cls}>
+          {inner}
+        </button>
+      )}
+    </li>
   );
 }

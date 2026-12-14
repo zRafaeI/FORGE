@@ -9,7 +9,7 @@ import { useAuth } from "@/lib/store/auth";
 const WORD = "EXCLUIR";
 
 /** Excluir a conta: exige digitar a palavra, porque não tem volta. */
-export function DeleteAccount() {
+export function DeleteAccount({ renderTrigger }: { renderTrigger?: (open: () => void) => React.ReactNode } = {}) {
   const { deleteAccount } = useAuth();
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
@@ -37,14 +37,20 @@ export function DeleteAccount() {
   }
 
   return (
-    <div className="mt-6 border-t border-line-soft pt-6">
-      <p className="text-sm">Excluir minha conta</p>
-      <p className="mt-1 text-xs leading-relaxed text-faint">
-        Apaga a conta, todos os registros e as notificações dos seus aparelhos. Depois disso não é possível recuperar nada.
-      </p>
-      <Button variant="danger" size="sm" className="mt-4" onClick={() => setOpen(true)}>
-        Excluir conta
-      </Button>
+    <>
+      {renderTrigger ? (
+        renderTrigger(() => setOpen(true))
+      ) : (
+        <div className="mt-6 border-t border-line-soft pt-6">
+          <p className="text-sm">Excluir minha conta</p>
+          <p className="mt-1 text-xs leading-relaxed text-faint">
+            Apaga a conta, todos os registros e as notificações dos seus aparelhos. Depois disso não é possível recuperar nada.
+          </p>
+          <Button variant="danger" size="sm" className="mt-4" onClick={() => setOpen(true)}>
+            Excluir conta
+          </Button>
+        </div>
+      )}
 
       <Dialog
         open={open}
@@ -87,6 +93,6 @@ export function DeleteAccount() {
           )}
         </div>
       </Dialog>
-    </div>
+    </>
   );
 }

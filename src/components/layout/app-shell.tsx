@@ -55,7 +55,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   };
   const available = NAV.filter((n) => n.available);
   const upcoming = NAV.filter((n) => !n.available);
-  const MOBILE_PRIMARY = ["/", "/rotina", "/treinamento", "/estudos"];
+  const MOBILE_PRIMARY = ["/", "/rotina", "/treinamento", "/alimentacao"];
   const mobilePrimary = available.filter((n) => MOBILE_PRIMARY.includes(n.href));
   const mobileSecondary = available.filter((n) => !MOBILE_PRIMARY.includes(n.href));
 

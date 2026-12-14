@@ -10,7 +10,6 @@ import { useToday } from "@/lib/store/use-clock";
 import { formatLongDate, formatShortDate } from "@/lib/logic/dates";
 import { entriesOn, FAITH_KIND_META, journal } from "@/lib/logic/faith";
 import { PageHeader, SectionTitle } from "@/components/layout/page-header";
-import { StudyTabs } from "@/components/layout/section-tabs";
 import { Button } from "@/components/ui/button";
 import { EmptyState, useToast } from "@/components/ui/feedback";
 import { Input, Select } from "@/components/ui/form";
@@ -38,8 +37,7 @@ function FaithContent({ today }: { today: string }) {
   if (!profile.faithEnabled)
     return (
       <>
-        <StudyTabs />
-        <PageHeader title="Fé e propósito" />
+          <PageHeader title="Fé e propósito" />
         <EmptyState
           icon={<HandHeart size={18} />}
           title="Esta seção é opcional"
@@ -80,7 +78,6 @@ function FaithContent({ today }: { today: string }) {
 
   return (
     <>
-      <StudyTabs />
       <PageHeader
         title="Fé e propósito"
         description="Um espaço pessoal para cultivar sua vida espiritual. Sem pontuação, sem sequências, sem comparações."

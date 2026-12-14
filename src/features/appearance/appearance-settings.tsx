@@ -17,7 +17,8 @@ export function unlockedThemes(data: { appearance?: { theme: ThemeId }; referral
 }
 
 /** Seção "Aparência" em Ajustes: cor do app (paletas) e modo claro/escuro. */
-export function AppearanceSettings() {
+/** bare: só o conteúdo, sem título e cartão (para usar dentro de um diálogo). */
+export function AppearanceSettings({ bare = false }: { bare?: boolean } = {}) {
   const { data, update } = useForge();
   const themes = unlockedThemes(data);
   const current = data.appearance ?? DEFAULT_APPEARANCE;
@@ -30,12 +31,8 @@ export function AppearanceSettings() {
     update((d) => setAppearance(d, { theme, mode }));
   }
 
-  return (
-    <section className="flex flex-col gap-6" aria-labelledby="appearance-title">
-      <h2 id="appearance-title" className="type-title text-[15px]">
-        Aparência
-      </h2>
-      <div className="surface flex flex-col gap-5 rounded-lg p-5">
+  const body = (
+      <div className={cn("flex flex-col gap-5", !bare && "surface rounded-lg p-5")}>
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-3 text-sm font-medium">Cor do app</legend>
           <div className="grid grid-cols-4 gap-x-2 gap-y-4 sm:grid-cols-8">
@@ -85,6 +82,14 @@ export function AppearanceSettings() {
         )}
         {info.hasLight && current.mode === "system" && <p className="text-xs text-faint">No automático, o app segue o modo claro ou escuro do seu celular.</p>}
       </div>
+  );
+  if (bare) return body;
+  return (
+    <section className="flex flex-col gap-6" aria-labelledby="appearance-title">
+      <h2 id="appearance-title" className="type-title text-[15px]">
+        Aparência
+      </h2>
+      {body}
     </section>
   );
 }

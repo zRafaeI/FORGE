@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/components/ui/cn";
-import { useForge } from "@/lib/store/forge-store";
 
 interface Tab {
   href: string;
@@ -47,12 +46,4 @@ export function RoutineTabs() {
       ]}
     />
   );
-}
-
-/** Abas de "Estudos": estudos e, para quem ativou, fé e propósito. */
-export function StudyTabs() {
-  const { data } = useForge();
-  const tabs = [{ href: "/estudos", label: "Estudos" }];
-  if (data.profile?.faithEnabled) tabs.push({ href: "/fe", label: "Fé e propósito" });
-  return <SectionTabs label="Estudos" tabs={tabs} />;
 }
