@@ -2,13 +2,12 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { BarChart3, Bell, ChevronRight, Download, Eraser, Heart, LogOut, MessageSquarePlus, Palette, ShieldCheck, Smartphone, Trash2, Upload } from "lucide-react";
+import { BarChart3, Bell, ChevronRight, Download, Eraser, LogOut, Palette, ShieldCheck, Smartphone, Trash2, Upload } from "lucide-react";
 import { DeleteAccount } from "./delete-account";
 import { isAdmin } from "@/lib/challenges/client";
 import { useInstall } from "@/features/install/use-install";
-import { DEFAULT_APPEARANCE, THEMES } from "@/lib/theme/theme";
+import { DEFAULT_APPEARANCE } from "@/lib/theme/theme";
 import { cn } from "@/components/ui/cn";
-import { feedbackAvailable, openFeedback } from "@/features/feedback/feedback-dialog";
 import { CATEGORIES } from "@/lib/domain/categories";
 import { CATEGORY_IDS, type CategoryId } from "@/lib/domain/types";
 import { fieldErrors, profileInputSchema } from "@/lib/domain/schemas";
@@ -98,8 +97,7 @@ export function SettingsPage() {
   }
 
   const theme = data.appearance ?? DEFAULT_APPEARANCE;
-  const themeInfo = THEMES[theme.theme] ?? THEMES.forge;
-  const modeLabel = !themeInfo.hasLight ? "Escuro" : theme.mode === "light" ? "Claro" : theme.mode === "dark" ? "Escuro" : "Automático";
+  const modeLabel = theme.mode === "light" ? "Claro" : theme.mode === "dark" ? "Escuro" : "Automático";
   const reminder = data.dailyReminder?.enabled ? data.dailyReminder.time : "Desligado";
   const showInstall = install !== null && install.kind !== "installed";
 
@@ -125,7 +123,7 @@ export function SettingsPage() {
         </button>
 
         <Group title="Preferências">
-          <Row icon={<Palette size={18} />} label="Aparência" value={`${themeInfo.label} · ${modeLabel}`} onClick={() => setPanel("appearance")} />
+          <Row icon={<Palette size={18} />} label="Aparência" value={modeLabel} onClick={() => setPanel("appearance")} />
           {supabaseConfigured && <Row icon={<Bell size={18} />} label="Lembrete diário" value={reminder} onClick={() => setPanel("reminder")} />}
         </Group>
 
@@ -141,8 +139,6 @@ export function SettingsPage() {
               }}
             />
           )}
-          {feedbackAvailable && <Row icon={<MessageSquarePlus size={18} />} label="Enviar sugestão" onClick={openFeedback} />}
-          <Row icon={<Heart size={18} />} label="Apoiar o FORGE" href="/apoiar" />
           {admin && <Row icon={<BarChart3 size={18} />} label="Painel do FORGE" value="só você vê" href="/admin" />}
         </Group>
 

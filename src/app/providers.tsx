@@ -19,7 +19,7 @@ function isStandalone() {
 }
 
 /** Páginas que qualquer pessoa pode ler sem entrar na conta. */
-const PUBLIC_PATHS = ["/privacidade", "/apoiar"];
+const PUBLIC_PATHS = ["/privacidade"];
 
 function PublicLayout({ children }: { children: ReactNode }) {
   return (

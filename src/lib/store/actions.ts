@@ -619,12 +619,6 @@ export function setAppearance(data: ForgeData, appearance: AppearancePref): Forg
   return { ...data, appearance: { theme: appearance.theme, mode: appearance.mode } };
 }
 
-/** Guarda a parceira que trouxe a pessoa. Só a primeira conta: links depois não trocam. */
-export function setReferral(data: ForgeData, partner: string, at: string): ForgeData {
-  if (data.referral) return data;
-  return { ...data, referral: { partner, at } };
-}
-
 /* ---------- Ritual do dia: missão e fechamento ---------- */
 
 const ritualOf = (data: ForgeData, date: DateKey): DayRitual => data.rituals?.[date] ?? { missions: [] };

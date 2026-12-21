@@ -1,4 +1,3 @@
-import { THEME_IDS } from "@/lib/theme/theme";
 import { z } from "zod";
 import { BOOK_STATUSES, CATEGORY_IDS, FAITH_KINDS, PRIORITIES } from "./types";
 
@@ -429,7 +428,7 @@ const forgeDataV4 = z.object({
       }),
     )
     .optional(),
-  appearance: z.object({ theme: z.enum(THEME_IDS), mode: z.enum(["light", "dark", "system"]) }).optional(),
+  appearance: z.object({ theme: z.string().max(40).transform(() => "forge" as const), mode: z.enum(["light", "dark", "system"]) }).optional(),
   referral: z.object({ partner: z.string().trim().min(1).max(60), at: z.string().max(40) }).optional(),
 });
 const forgeDataV3 = z.object({ ...forgeDataV2Shape, schemaVersion: z.literal(3), study: studySchema, nutrition: nutritionSchema });

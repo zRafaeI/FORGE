@@ -4,8 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
-import { AlertTriangle, Heart, MessageSquarePlus, MoreHorizontal, X } from "lucide-react";
-import { FeedbackDialog, feedbackAvailable, OPEN_FEEDBACK_EVENT } from "@/features/feedback/feedback-dialog";
+import { AlertTriangle, MoreHorizontal, X } from "lucide-react";
 import { Dialog } from "@/components/ui/dialog";
 import { useForge } from "@/lib/store/forge-store";
 import { OnboardingFlow } from "@/features/onboarding/onboarding-flow";
@@ -17,19 +16,12 @@ import { WaterReminderService } from "@/features/nutrition/water-reminder-servic
 import { ChallengeSyncService } from "@/features/challenges/challenge-sync";
 import { DailyReminderPrompt } from "@/features/reminders/daily-reminder";
 import { ThemeSync } from "@/features/appearance/theme-sync";
-import { MascotCelebration } from "@/features/appearance/mascot";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { data, status, error, dismissError, retry, syncStatus } = useForge();
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
   useEffect(() => setMoreOpen(false), [pathname]);
-  const [feedbackOpen, setFeedbackOpen] = useState(false);
-  useEffect(() => {
-    const open = () => setFeedbackOpen(true);
-    window.addEventListener(OPEN_FEEDBACK_EVENT, open);
-    return () => window.removeEventListener(OPEN_FEEDBACK_EVENT, open);
-  }, []);
 
   if (status === "loading") return <LoadingScreen />;
   if (status === "error" && !data.profile)
@@ -65,7 +57,6 @@ export function AppShell({ children }: { children: ReactNode }) {
       <ChallengeSyncService />
       <DailyReminderPrompt />
       <ThemeSync />
-      <MascotCelebration />
       {/* Navegação lateral — desktop */}
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line-soft bg-bg/70 px-4 py-6 lg:flex">
         <Link href="/" className="mb-9 px-2" aria-label="FORGE, ir para o dashboard">
@@ -109,27 +100,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             </p>
           )}
         </div>
-        {feedbackAvailable && (
-          <button
-            type="button"
-            onClick={() => setFeedbackOpen(true)}
-            className="mt-2 flex h-10 items-center gap-3 rounded-md px-2.5 text-sm text-muted transition-colors hover:bg-surface hover:text-ink"
-          >
-            <MessageSquarePlus size={17} />
-            Enviar sugestão
-          </button>
-        )}
-        <Link
-          href="/apoiar"
-          aria-current={isActive("/apoiar") ? "page" : undefined}
-          className={cn(
-            "flex h-10 items-center gap-3 rounded-md px-2.5 text-sm transition-colors",
-            isActive("/apoiar") ? "bg-surface-2 text-ink" : "text-muted hover:bg-surface hover:text-ink",
-          )}
-        >
-          <Heart size={17} className="text-accent" />
-          Apoiar o FORGE
-        </Link>
         <Link
           href="/configuracoes"
           aria-current={isActive("/configuracoes") ? "page" : undefined}
@@ -200,10 +170,10 @@ export function AppShell({ children }: { children: ReactNode }) {
           aria-haspopup="dialog"
           className={cn(
             "flex h-16 flex-col items-center justify-center gap-1 text-[11px] transition-colors",
-            mobileSecondary.some((n) => isActive(n.href)) || isActive("/apoiar") ? "text-ink" : "text-faint",
+            mobileSecondary.some((n) => isActive(n.href)) ? "text-ink" : "text-faint",
           )}
         >
-          <MoreHorizontal size={20} className={mobileSecondary.some((n) => isActive(n.href)) || isActive("/apoiar") ? "text-accent" : ""} />
+          <MoreHorizontal size={20} className={mobileSecondary.some((n) => isActive(n.href)) ? "text-accent" : ""} />
           Mais
         </button>
       </nav>
@@ -224,30 +194,6 @@ export function AppShell({ children }: { children: ReactNode }) {
               {n.label}
             </Link>
           ))}
-          <Link
-            href="/apoiar"
-            aria-current={isActive("/apoiar") ? "page" : undefined}
-            className={cn(
-              "mt-2 flex h-12 items-center gap-3 rounded-md border-t border-line-soft px-3 pt-1 text-[15px]",
-              isActive("/apoiar") ? "bg-surface-2 text-ink" : "text-muted hover:bg-surface-2 hover:text-ink",
-            )}
-          >
-            <Heart size={18} className="text-accent" />
-            Apoiar o FORGE
-          </Link>
-          {feedbackAvailable && (
-            <button
-              type="button"
-              onClick={() => {
-                setMoreOpen(false);
-                setFeedbackOpen(true);
-              }}
-              className="flex h-12 items-center gap-3 rounded-md px-3 text-left text-[15px] text-muted hover:bg-surface-2 hover:text-ink"
-            >
-              <MessageSquarePlus size={18} className="text-accent" />
-              Enviar sugestão
-            </button>
-          )}
           {upcoming.length > 0 && <p className="mt-5 mb-1 px-3 text-xs text-faint">Chegando nas próximas versões</p>}
           {upcoming.map((n) => (
             <span key={n.href} aria-disabled="true" className="flex h-10 items-center gap-3 px-3 text-sm text-faint">
@@ -257,7 +203,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           ))}
         </nav>
       </Dialog>
-      {feedbackAvailable && <FeedbackDialog open={feedbackOpen} onClose={() => setFeedbackOpen(false)} page={pathname} />}
     </div>
   );
 }

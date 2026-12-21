@@ -246,7 +246,7 @@ const PRINCIPLES = [
 ];
 
 const FAQ = [
-  { q: "É grátis mesmo?", a: "Sim. Todas as áreas são liberadas para todo mundo. Quem quiser pode apoiar o projeto pelo Pix, mas isso não libera nada a mais." },
+  { q: "É grátis mesmo?", a: "Sim. Todas as áreas são liberadas para todo mundo." },
   { q: "Preciso baixar alguma coisa?", a: "Não. O FORGE abre no navegador. Se quiser, adicione à tela inicial do celular e ele funciona como app, inclusive sem internet." },
   { q: "Funciona no iPhone e no Android?", a: "Nos dois, e no computador também. Sua conta mantém tudo igual entre os aparelhos." },
   { q: "E os meus dados?", a: "Ficam guardados com segurança e só você vê seus registros. Você pode baixar uma cópia ou excluir a conta quando quiser." },
@@ -406,9 +406,6 @@ export function Landing() {
           <nav aria-label="Rodapé" className="flex gap-6">
             <Link href="/privacidade" className="hover:text-ink">
               Privacidade
-            </Link>
-            <Link href="/apoiar" className="hover:text-ink">
-              Apoiar o FORGE
             </Link>
           </nav>
         </div>
