@@ -27,6 +27,7 @@ import { ItemRow } from "@/features/shared/item-row";
 import { useItemActions } from "@/features/shared/use-item-actions";
 import { DayRuler } from "./day-ruler";
 import { RitualCard } from "@/features/ritual/ritual-card";
+import { CountdownCard } from "@/features/countdown/countdown-card";
 import { InstallBanner } from "@/features/install/install-ui";
 
 export function Dashboard() {
@@ -94,6 +95,9 @@ function DashboardContent({ now }: { now: Date }) {
           <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-muted">{reflectionFor(today)}</p>
         </div>
       </header>
+
+      {/* Reta final do ano (21/12 a 7/1) */}
+      <CountdownCard today={today} items={items} />
 
       {/* Ritual do dia: missão de manhã, fechamento à noite */}
       <RitualCard today={today} items={items} nowMin={nowMin} onToggleItem={(i) => actions.toggle(i)} />

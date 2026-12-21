@@ -238,3 +238,27 @@ html[data-theme$="-light"] .danger-text {
     transition-duration: 1ms !important;
   }
 }
+
+/* Contagem para o ano novo */
+.countdown-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(22rem 10rem at 100% 0%, color-mix(in oklab, var(--color-accent) 16%, transparent), transparent 70%),
+    radial-gradient(16rem 8rem at 0% 100%, color-mix(in oklab, var(--color-accent) 7%, transparent), transparent 70%);
+}
+.countdown-today {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 22%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .countdown-today {
+    animation: countdown-glow 2.4s ease-in-out infinite;
+  }
+}
+@keyframes countdown-glow {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in oklab, var(--color-accent) 10%, transparent);
+  }
+}
