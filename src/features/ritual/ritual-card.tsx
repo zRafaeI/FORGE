@@ -314,7 +314,7 @@ function MissionDialog({
 
 /* ---------- Fechar o dia ---------- */
 
-function CloseDayDialog({
+export function CloseDayDialog({
   open,
   onClose,
   missions,

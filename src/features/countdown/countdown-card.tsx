@@ -1,6 +1,11 @@
 "use client";
 
-import { Check, Dumbbell } from "lucide-react";
+import { useState } from "react";
+import { Check, Dumbbell, Flame } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useToast } from "@/components/ui/feedback";
+import { closeDay } from "@/lib/store/actions";
+import { CloseDayDialog, MOOD_EMOJI } from "@/features/ritual/ritual-card";
 import type { DayItem } from "@/lib/logic/stats";
 import { useForge } from "@/lib/store/forge-store";
 import { countdownState, type CountdownDayState } from "@/lib/logic/countdown";
@@ -22,8 +27,11 @@ const STATE_LABEL: Record<CountdownDayState, string> = {
 
 /** Reta final do ano no Dashboard: os dias de 21 a 31/12, cada um marcado ao fechar o dia. */
 export function CountdownCard({ today, items = [] }: { today: string; items?: DayItem[] }) {
-  const { data } = useForge();
+  const { data, update } = useForge();
+  const toast = useToast();
+  const [closeOpen, setCloseOpen] = useState(false);
   const s = countdownState(data.rituals, today);
+  const ritual = data.rituals?.[today];
   if (!s) return null;
   const current = s.days.find((d) => d.date === today);
   const workouts = s.phase === "running" ? items.filter((i) => i.category === "treino") : [];
@@ -107,6 +115,41 @@ export function CountdownCard({ today, items = [] }: { today: string; items?: Da
           ))}
         </ul>
       )}
+
+      {s.phase === "running" && (
+        <div className="relative mt-5 flex items-center justify-between gap-3 border-t border-line-soft pt-4">
+          {s.closedToday ? (
+            <>
+              <p className="text-[14px] text-muted">
+                <span aria-hidden>{MOOD_EMOJI[ritual?.mood ?? 4]}</span> Dia fechado
+                {ritual?.tomorrow && <span className="text-faint"> · Amanhã: {ritual.tomorrow}</span>}
+              </p>
+              <Button size="sm" variant="ghost" onClick={() => setCloseOpen(true)}>
+                Editar
+              </Button>
+            </>
+          ) : (
+            <>
+              <p className="text-[13px] text-muted">Leva 30 segundos: uma nota e uma frase para amanhã.</p>
+              <Button size="sm" variant="primary" icon={<Flame size={15} />} onClick={() => setCloseOpen(true)}>
+                Fechar o dia
+              </Button>
+            </>
+          )}
+        </div>
+      )}
+      <CloseDayDialog
+        open={closeOpen}
+        onClose={() => setCloseOpen(false)}
+        missions={[]}
+        onToggle={() => {}}
+        initial={{ mood: ritual?.mood, tomorrow: ritual?.tomorrow }}
+        onSave={(input) => {
+          const first = !ritual?.closedAt;
+          update((d) => closeDay(d, today, input));
+          toast({ message: first ? `Dia ${current?.day} marcado rumo a ${s.year} 🔥` : "Fechamento atualizado." });
+        }}
+      />
     </section>
   );
 }
