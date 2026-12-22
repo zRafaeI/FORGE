@@ -148,7 +148,7 @@ function DashboardContent({ now }: { now: Date }) {
       <RemindersCard />
 
       {/* Seu dia: rotina, treino, refeições e água */}
-      <DaySummary data={data} today={today} items={activities} />
+      <DaySummary data={data} today={today} items={activities} onToggle={(i) => actions.toggle(i)} />
 
       {/* Linha do tempo de hoje (substitui a régua e a lista) */}
       <section aria-labelledby="today-title">

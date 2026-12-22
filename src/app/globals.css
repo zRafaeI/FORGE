@@ -310,3 +310,70 @@ html[data-theme$="-light"] .danger-text {
     animation: countdown-glow 2.4s ease-in-out infinite;
   }
 }
+
+/* Seu dia: vida nos anéis */
+@media (prefers-reduced-motion: no-preference) {
+  .ring-head {
+    animation: ring-breathe 2.2s ease-in-out infinite;
+  }
+  .ring-burst {
+    animation: ring-pop 0.7s cubic-bezier(.2, .9, .3, 1.4);
+  }
+  .ring-spark {
+    animation: ring-spark 0.9s ease-out forwards;
+  }
+  .ring-badge {
+    animation: ring-badge 2.6s ease forwards;
+  }
+  .day-flame {
+    animation: day-flame 1.4s ease-in-out infinite;
+  }
+  .day-party {
+    animation: day-party 1.2s ease-in-out 3;
+  }
+}
+@keyframes ring-breathe {
+  50% {
+    opacity: 0.55;
+  }
+}
+@keyframes ring-pop {
+  40% {
+    transform: scale(1.06);
+  }
+}
+@keyframes ring-spark {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.4);
+  }
+}
+@keyframes ring-badge {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 6px) scale(0.8);
+  }
+  12%,
+  80% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -8px) scale(1);
+  }
+}
+@keyframes day-flame {
+  50% {
+    transform: translateY(-3px) scale(1.12);
+  }
+}
+@keyframes day-party {
+  50% {
+    box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-accent) 30%, transparent), 0 0 40px color-mix(in oklab, var(--color-accent) 35%, transparent);
+  }
+}

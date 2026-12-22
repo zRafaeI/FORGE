@@ -85,6 +85,10 @@ function TrainingContent({ today }: { today: string }) {
     setMode("corrida");
     setEditingRun("new");
   });
+  useShortcut("gps", () => {
+    setMode("corrida");
+    setLive(true);
+  });
   useShortcut("treino", () => {
     setMode("musculacao");
     setEditingWorkout("new");
