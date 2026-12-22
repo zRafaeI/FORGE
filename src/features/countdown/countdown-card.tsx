@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Trophy, X } from "lucide-react";
+import { useAppear } from "@/features/dashboard/day-summary";
 import { Check, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/feedback";
@@ -76,25 +78,7 @@ export function CountdownCard({ today }: { today: string; items?: DayItem[] }) {
         </p>
       </div>
 
-      <ol className="relative mt-4 grid grid-cols-11 gap-1.5" aria-label={`Dias de ${s.days[0].day} a 31 de dezembro`}>
-        {s.days.map((d) => (
-          <li
-            key={d.date}
-            aria-label={`${d.day} de dezembro: ${STATE_LABEL[d.state]}`}
-            className={cn(
-              "num flex h-8 min-w-0 sm:h-9 flex-col items-center justify-center rounded-md border text-[12px] font-semibold sm:text-[13px]",
-              CELL[d.state],
-              d.day === 31 && d.state !== "closed" && "border-accent/50",
-            )}
-          >
-            {d.state === "closed" ? <Check size={14} strokeWidth={3} aria-hidden /> : d.day}
-          </li>
-        ))}
-      </ol>
-      <div className="relative mt-1.5 flex justify-between text-[11px] text-faint" aria-hidden>
-        <span>{s.days[0].day}/12</span>
-        <span>31/12 🎆</span>
-      </div>
+      <CountdownTrack days={s.days} />
 
       <p className="relative mt-3 text-[13.5px] leading-relaxed text-ink/90">{message}</p>
 
@@ -133,5 +117,61 @@ export function CountdownCard({ today }: { today: string; items?: DayItem[] }) {
         }}
       />
     </section>
+  );
+}
+
+/** Trilha até a virada: bolinhas ligadas por uma linha que vai se acendendo a cada dia fechado. */
+function CountdownTrack({ days }: { days: { date: string; day: number; state: CountdownDayState }[] }) {
+  const on = useAppear();
+  const n = days.length;
+  const lastClosed = days.reduce((m, d, i) => (d.state === "closed" ? i : m), -1);
+  const todayIdx = days.findIndex((d) => d.state === "today");
+  const reach = Math.max(lastClosed, todayIdx);
+  const pct = (i: number) => (n > 1 ? (i / (n - 1)) * 100 : 0);
+  return (
+    <div className="relative mt-5 px-3 sm:px-4">
+      <ol className="relative flex items-center justify-between" aria-label={`Dias de ${days[0].day} a 31 de dezembro`}>
+        {/* trilho e parte acesa */}
+        <span className="absolute inset-x-0 top-1/2 h-1 -translate-y-1/2 rounded-full bg-surface-3" aria-hidden />
+        <span
+          className="track-fill absolute left-0 top-1/2 h-1 -translate-y-1/2 rounded-full"
+          style={{ width: `${on && reach >= 0 ? pct(reach) : 0}%`, transition: "width 1.2s cubic-bezier(.2,.8,.2,1) .2s" }}
+          aria-hidden
+        />
+        {days.map((d, i) => {
+          const last = i === n - 1;
+          return (
+            <li key={d.date} aria-label={`${d.day} de dezembro: ${STATE_LABEL[d.state]}`} className="relative z-[1] flex flex-col items-center">
+              <span
+                className={cn(
+                  "flex items-center justify-center rounded-full border-2 transition-transform duration-500",
+                  last ? "size-9 sm:size-11" : "size-6 sm:size-8",
+                  d.state === "closed" && "border-accent bg-accent text-on-accent",
+                  d.state === "today" && "track-today border-accent bg-surface text-accent",
+                  d.state === "missed" && "border-line bg-surface-2 text-faint",
+                  d.state === "future" && "border-line-soft bg-surface text-faint",
+                  last && d.state !== "closed" && "border-accent/60 text-accent",
+                )}
+                style={{ transform: on ? "scale(1)" : "scale(.4)", transitionDelay: `${0.1 + i * 0.05}s` }}
+              >
+                {d.state === "closed" ? (
+                  <Check size={last ? 18 : 13} strokeWidth={3} aria-hidden />
+                ) : d.state === "missed" ? (
+                  <X size={12} strokeWidth={3} aria-hidden />
+                ) : last ? (
+                  <Trophy size={16} aria-hidden />
+                ) : (
+                  <span className="num text-[10px] font-semibold sm:text-[11px]">{d.day}</span>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      <div className="mt-2 flex justify-between text-[11px] text-faint" aria-hidden>
+        <span>{days[0].day}/12</span>
+        <span className="font-medium text-accent">31/12 🎆</span>
+      </div>
+    </div>
   );
 }

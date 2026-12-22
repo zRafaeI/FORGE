@@ -4,12 +4,13 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import { ChallengeCard } from "@/features/challenges/challenge-card";
-import { BookOpen, CalendarPlus, ChevronRight, Dumbbell, Flame, HandHeart, Plus, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarPlus, ChevronRight, Dumbbell, Flame, Footprints, HandHeart, Plus, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import type { CategoryId } from "@/lib/domain/types";
 import { useForge } from "@/lib/store/forge-store";
 import { useNow } from "@/lib/store/use-clock";
 import { formatLongDate, greetingFor, lastNDays, nowMinutes, timeToMinutes, toDateKey, weekday } from "@/lib/logic/dates";
 
+const MONTH_NAME = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const WEEKDAY_NAME = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 import { reflectionFor } from "@/lib/logic/reflections";
 import { formatKm, trainingWeeks, weekStart } from "@/lib/logic/training";
@@ -57,13 +58,18 @@ function DashboardContent({ now }: { now: Date }) {
   const week = useMemo(() => progressRange(data, today, 7), [data, today]);
   const weekAgg = aggregate(week);
   const streak = closedStreak(data.rituals, today);
+  const monthKey = today.slice(0, 7);
+  const month = {
+    closed: Object.entries(data.rituals ?? {}).filter(([d, r]) => d.startsWith(monthKey) && r.closedAt).length,
+    km: data.training.runs.filter((r) => r.date.startsWith(monthKey)).reduce((t, r) => t + r.distanceKm, 0),
+    lifts: data.training.workouts.filter((w) => w.date.startsWith(monthKey)).length,
+  };
   const weekScores = useMemo(
     () =>
-      lastNDays(today, 7).map((d) => ({
-        date: d,
-        score: dayScore(dayRings(data, d, itemsForDay(data, d, index).filter((i) => i.kind === "activity"))),
-        closed: !!data.rituals?.[d]?.closedAt,
-      })),
+      lastNDays(today, 7).map((d) => {
+        const rings = dayRings(data, d, itemsForDay(data, d, index).filter((i) => i.kind === "activity"));
+        return { date: d, rings, score: dayScore(rings), closed: !!data.rituals?.[d]?.closedAt };
+      }),
     [data, today, index],
   );
   const scored = weekScores.filter((d) => d.score !== null);
@@ -228,17 +234,42 @@ function DashboardContent({ now }: { now: Date }) {
             </div>
           </div>
           <WeekBars days={weekScores} today={today} />
-          <p className="mt-3 text-[11.5px] text-faint">Barra: nota do dia (rotina, treino, refeições e água). Ponto: dia fechado no FORGE.</p>
+          <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-faint">
+            <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-accent" />rotina</span>
+            <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full" style={{ background: "#f28b3c" }} />treino</span>
+            <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full" style={{ background: "#e5b53a" }} />refeições</span>
+            <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full" style={{ background: "#38b6f0" }} />água</span>
+            <span className="inline-flex items-center gap-1"><Flame size={11} className="text-accent" />dia fechado</span>
+          </p>
         </section>
         <ChallengeCard data={data} today={today} />
       </div>
 
-      <Link href="/evolucao" className="surface flex items-center justify-between gap-3 rounded-lg px-5 py-4 transition-colors hover:border-line">
-        <span>
-          <span className="block text-[15px] font-medium text-ink">Ver sua evolução</span>
-          <span className="block text-[12.5px] text-muted">Calendário, comparações e conquistas</span>
-        </span>
-        <ChevronRight size={18} className="text-faint" aria-hidden />
+      <Link href="/evolucao" className="evo-link surface group relative block overflow-hidden rounded-lg p-5 transition-colors hover:border-line">
+        <div className="relative flex items-center justify-between gap-3">
+          <span>
+            <span className="block text-[15px] font-medium text-ink">Sua evolução em {MONTH_NAME[Number(today.slice(5, 7)) - 1]}</span>
+            <span className="block text-[12.5px] text-muted">Calendário, comparações e conquistas</span>
+          </span>
+          <ChevronRight size={18} className="text-faint transition-transform group-hover:translate-x-0.5" aria-hidden />
+        </div>
+        <dl className="relative mt-4 grid grid-cols-3 gap-3">
+          {[
+            { label: "fechados", value: String(month.closed), icon: <Flame size={14} /> },
+            { label: "km", value: month.km ? (Math.round(month.km * 10) / 10).toLocaleString("pt-BR") : "0", icon: <Footprints size={14} /> },
+            { label: "treinos", value: String(month.lifts), icon: <Dumbbell size={14} /> },
+          ].map((x) => (
+            <div key={x.label} className="rounded-md bg-surface-2/70 px-3 py-2.5">
+              <dt className="flex items-center gap-1.5 text-[11.5px] text-muted">
+                <span className="text-accent" aria-hidden>
+                  {x.icon}
+                </span>
+                {x.label}
+              </dt>
+              <dd className="num mt-0.5 text-[20px] font-semibold text-ink">{x.value}</dd>
+            </div>
+          ))}
+        </dl>
       </Link>
 
       {actions.dialogs}

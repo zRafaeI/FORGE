@@ -241,6 +241,7 @@ html[data-theme$="-light"] .danger-text {
 
 /* Contagem para o ano novo */
 .countdown-card::before,
+.evo-link::before,
 .now-card::before {
   content: "";
   position: absolute;
@@ -295,5 +296,17 @@ html[data-theme$="-light"] .danger-text {
   .day-card *,
   .week-bar {
     transition: none !important;
+  }
+}
+.track-fill {
+  background: linear-gradient(to right, var(--color-accent-deep), var(--color-accent));
+  box-shadow: 0 0 10px color-mix(in oklab, var(--color-accent) 45%, transparent);
+}
+.track-today {
+  box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-accent) 20%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .track-today {
+    animation: countdown-glow 2.4s ease-in-out infinite;
   }
 }
