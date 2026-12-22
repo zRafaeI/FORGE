@@ -31,7 +31,7 @@ import { cn } from "@/components/ui/cn";
 import { ItemRow } from "@/features/shared/item-row";
 import { useItemActions } from "@/features/shared/use-item-actions";
 import { DaySummary, dayRings, dayScore } from "./day-summary";
-import { WeekBars } from "./week-bars";
+import { ConstanciaCard, MonthEvolution } from "./constancia";
 import { NowCard } from "./now-card";
 import { WeekRecap } from "./week-recap";
 import { RemindersCard } from "@/features/reminders/reminders-card";
@@ -78,24 +78,6 @@ function DashboardContent({ now }: { now: Date }) {
   const week = useMemo(() => progressRange(data, today, 7), [data, today]);
   const weekAgg = aggregate(week);
   const streak = closedStreak(data.rituals, today);
-  const monthKey = today.slice(0, 7);
-  const month = {
-    closed: Object.entries(data.rituals ?? {}).filter(([d, r]) => d.startsWith(monthKey) && r.closedAt).length,
-    km: data.training.runs.filter((r) => r.date.startsWith(monthKey)).reduce((t, r) => t + r.distanceKm, 0),
-    lifts: data.training.workouts.filter((w) => w.date.startsWith(monthKey)).length,
-  };
-  const weekScores = useMemo(
-    () =>
-      lastNDays(today, 7).map((d) => {
-        const rings = dayRings(data, d, itemsForDay(data, d, index).filter((i) => i.kind === "activity"));
-        return { date: d, rings, score: dayScore(rings), closed: !!data.rituals?.[d]?.closedAt };
-      }),
-    [data, today, index],
-  );
-  const scored = weekScores.filter((d) => d.score !== null);
-  const weekAvg = scored.length ? scored.reduce((t, d) => t + d.score!, 0) / scored.length : null;
-  const best = scored.reduce<(typeof weekScores)[number] | null>((m, d) => (!m || d.score! > m.score! ? d : m), null);
-  const bestDay = best ? (best.date === today ? "hoje" : WEEKDAY_NAME[weekday(best.date)]) : "";
   const challenge = currentChallenge(data, today);
   const hasChallenge = !!challenge && phaseOf(challenge, today) !== "ended";
   const afterNow = activities.find((i) => i.time && timeToMinutes(i.time) >= nowMin);
@@ -258,64 +240,13 @@ function DashboardContent({ now }: { now: Date }) {
       {/* Reta final do ano (21/12 a 7/1) */}
       {countdownState(data.rituals, today)?.phase === "running" ? <CountdownCard today={today} /> : <StreakCard today={today} />}
 
-      {/* Sua semana: sequência, constância e desafio */}
+      {/* Sua constância (semana ou mês) e o desafio */}
       <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-4", hasChallenge && "lg:grid-cols-2")}>
-        <section className="surface rounded-lg p-5" aria-labelledby="week-title">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <h2 id="week-title" className="type-title text-[15px]">
-                Sua semana
-              </h2>
-              <p className="mt-1 text-[13px] text-muted">
-                {weekAvg === null ? "A constância aparece conforme você registra seus dias." : `Média da semana: ${Math.round(weekAvg * 100)}% · melhor dia: ${bestDay}`}
-              </p>
-            </div>
-            <div className="text-right">
-              <p className="num flex items-center justify-end gap-1 text-[22px] font-semibold leading-none text-ink">
-                <Flame size={18} className={streak ? "text-accent" : "text-faint"} aria-hidden />
-                {streak}
-              </p>
-              <p className="mt-1 text-[11.5px] text-faint">{streak === 1 ? "dia fechado seguido" : "dias fechados seguidos"}</p>
-            </div>
-          </div>
-          <WeekBars days={weekScores} today={today} />
-          <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11.5px] text-faint">
-            <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-accent" />rotina</span>
-            <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full" style={{ background: "#f28b3c" }} />treino</span>
-            <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full" style={{ background: "#e5b53a" }} />refeições</span>
-            <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full" style={{ background: "#38b6f0" }} />água</span>
-            <span className="inline-flex items-center gap-1"><Flame size={11} className="text-accent" />dia fechado</span>
-          </p>
-        </section>
+        <ConstanciaCard data={data} today={today} streak={streak} />
         <ChallengeCard data={data} today={today} />
       </div>
 
-      <Link href="/evolucao" className="evo-link surface group relative block overflow-hidden rounded-lg p-5 transition-colors hover:border-line">
-        <div className="relative flex items-center justify-between gap-3">
-          <span>
-            <span className="block text-[15px] font-medium text-ink">Sua evolução em {MONTH_NAME[Number(today.slice(5, 7)) - 1]}</span>
-            <span className="block text-[12.5px] text-muted">Calendário, comparações e conquistas</span>
-          </span>
-          <ChevronRight size={18} className="text-faint transition-transform group-hover:translate-x-0.5" aria-hidden />
-        </div>
-        <dl className="relative mt-4 grid grid-cols-3 gap-3">
-          {[
-            { label: "fechados", value: String(month.closed), icon: <Flame size={14} /> },
-            { label: "km", value: month.km ? (Math.round(month.km * 10) / 10).toLocaleString("pt-BR") : "0", icon: <Footprints size={14} /> },
-            { label: "treinos", value: String(month.lifts), icon: <Dumbbell size={14} /> },
-          ].map((x) => (
-            <div key={x.label} className="rounded-md bg-surface-2/70 px-3 py-2.5">
-              <dt className="flex items-center gap-1.5 text-[11.5px] text-muted">
-                <span className="text-accent" aria-hidden>
-                  {x.icon}
-                </span>
-                {x.label}
-              </dt>
-              <dd className="num mt-0.5 text-[20px] font-semibold text-ink">{x.value}</dd>
-            </div>
-          ))}
-        </dl>
-      </Link>
+      <MonthEvolution data={data} today={today} />
 
       <RoutineBuilderDialog open={builder} onClose={() => setBuilder(false)} />
       {actions.dialogs}
