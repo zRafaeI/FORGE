@@ -158,6 +158,17 @@ export function runRecords(runs: Run[]) {
   return { longest, fastest, totalKm, count: runs.length };
 }
 
+/**
+ * Melhor marca numa distância (5 km, 10 km): entre as corridas com pelo menos
+ * essa distância, a de melhor ritmo médio; o tempo é esse ritmo × a distância.
+ */
+export function bestForDistance(runs: Run[], km: number): { run: Run; sec: number } | null {
+  const ok = runs.filter((r) => r.distanceKm >= km && r.durationSec > 0);
+  if (!ok.length) return null;
+  const run = ok.reduce((a, b) => (paceOf(b) < paceOf(a) ? b : a));
+  return { run, sec: Math.round(paceOf(run) * km) };
+}
+
 /* ---------- Linha do tempo ---------- */
 
 export type TrainingEntry =

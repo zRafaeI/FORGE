@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Copy, Dumbbell, Footprints, Moon, Pencil, Plus, Share2, Trash2, TrendingUp } from "lucide-react";
+import { Copy, Dumbbell, Footprints, Lock, Medal, Moon, Pencil, Plus, Share2, Trash2, TrendingUp, Trophy, Zap } from "lucide-react";
 import type { TrainingData } from "@/lib/domain/types";
 import { deleteTrainingEntry, restoreTrainingEntry } from "@/lib/store/actions";
 import { useForge } from "@/lib/store/forge-store";
@@ -14,6 +14,7 @@ import {
   formatKm,
   formatPace,
   paceOf,
+  bestForDistance,
   runRecords,
   summarizeSets,
   topLoad,
@@ -211,19 +212,7 @@ function TrainingContent({ today }: { today: string }) {
         <div className="flex flex-col gap-12">
           {t.runs.length > 0 && (
             <>
-              <section aria-labelledby="week-run">
-                <SectionTitle aside={weekRange}>
-                  <span id="week-run">Esta semana</span>
-                </SectionTitle>
-                <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line-soft bg-line-soft sm:grid-cols-4">
-                  <WeekStat label="Distância" value={formatKm(thisWeek.runKm)} sub={`${thisWeek.runCount} ${thisWeek.runCount === 1 ? "saída" : "saídas"}`} />
-                  <WeekStat label="Tempo correndo" value={thisWeek.runSec ? formatDuration(Math.round(thisWeek.runSec / 60)) : "—"} sub="na semana" />
-                  <WeekStat label="Ritmo médio" value={thisWeek.runKm ? formatPace(thisWeek.runSec / thisWeek.runKm) : "—"} sub="média da semana" />
-                  <WeekStat label="Descanso" value={`${thisWeek.restDays} ${thisWeek.restDays === 1 ? "dia" : "dias"}`} sub="Recuperação conta" />
-                </dl>
-              </section>
-
-              <RunProgress runs={t.runs} today={today} />
+              <RunProgress runs={t.runs} restDays={t.restDays.map((d) => d.date)} today={today} />
             </>
           )}
           <Runs runs={t.runs} onNew={() => setEditingRun("new")} onEdit={(r) => setEditingRun(r)} onShare={(r) => setSharing(r)} />
@@ -317,66 +306,132 @@ function Runs({
         }
       />
     );
-  const sorted = [...runs].sort((a, b) => b.date.localeCompare(a.date));
+  const sorted = [...runs].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
+  const b5 = bestForDistance(runs, 5);
+  const b10 = bestForDistance(runs, 10);
+  const badgeOf = (r: TrainingData["runs"][number]) =>
+    runs.length > 1 && r === rec.longest ? "Maior distância" : runs.length > 1 && r === rec.fastest ? "Melhor ritmo" : null;
   return (
-    <section aria-label="Corridas" className="flex flex-col gap-6">
-      <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line-soft bg-line-soft sm:grid-cols-3">
-        <WeekStat label="Maior distância" value={formatKm(rec.longest.distanceKm)} sub={formatShortDate(rec.longest.date)} />
-        <WeekStat
-          label="Melhor ritmo médio"
-          value={rec.fastest ? formatPace(paceOf(rec.fastest)) : "—"}
-          sub={rec.fastest ? `${formatKm(rec.fastest.distanceKm)} em ${formatShortDate(rec.fastest.date)}` : "Corridas a partir de 1 km"}
-        />
-        <WeekStat label="Total acumulado" value={formatKm(Math.round(rec.totalKm * 10) / 10)} sub={`${rec.count} corridas`} />
-      </dl>
-      <div className="relative overflow-x-auto rounded-lg border border-line-soft">
-        <table className="w-full min-w-[480px] text-left text-sm">
-          <thead className="bg-surface text-xs text-faint">
-            <tr>
-              <th className="px-4 py-3 font-medium">Data</th>
-              <th className="px-4 py-3 text-right font-medium">Distância</th>
-              <th className="px-4 py-3 text-right font-medium">Tempo</th>
-              <th className="px-4 py-3 text-right font-medium">Ritmo</th>
-              <th className="hidden px-4 py-3 font-medium md:table-cell">Esforço</th>
-              <th className="w-20 px-2">
-                <span className="sr-only">Ações</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="num">
-            {sorted.map((r) => (
-              <tr key={r.id} className="border-t border-line-soft bg-bg/40">
-                <td className="px-4 py-3">{formatShortDate(r.date)}</td>
-                <td className="px-4 py-3 text-right">{formatKm(r.distanceKm)}</td>
-                <td className="px-4 py-3 text-right text-muted">{formatClock(r.durationSec)}</td>
-                <td className={cn("px-4 py-3 text-right", r === rec.fastest ? "text-accent" : "text-muted")}>
-                  {formatPace(paceOf(r))}
-                </td>
-                <td className="hidden px-4 py-3 text-muted md:table-cell">{r.effort ? EFFORT_LABEL[r.effort] : "—"}</td>
-                <td className="whitespace-nowrap px-2 text-right">
+    <div className="flex flex-col gap-12">
+      <section aria-labelledby="run-records">
+        <SectionTitle aside={`${formatKm(Math.round(rec.totalKm * 10) / 10)} desde o início`}>
+          <span id="run-records">Seus recordes</span>
+        </SectionTitle>
+        <ul className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <RecordCard icon={<Trophy size={16} />} label="Maior distância" value={formatKm(rec.longest.distanceKm)} sub={formatShortDate(rec.longest.date)} />
+          <RecordCard
+            icon={<Zap size={16} />}
+            label="Melhor ritmo"
+            value={rec.fastest ? formatPace(paceOf(rec.fastest)) : "—"}
+            sub={rec.fastest ? `${formatKm(rec.fastest.distanceKm)} · ${formatShortDate(rec.fastest.date)}` : "Corridas a partir de 1 km"}
+          />
+          <RecordCard
+            icon={<Medal size={16} />}
+            label="Melhor 5 km"
+            value={b5 ? formatClock(b5.sec) : null}
+            sub={b5 ? `pela corrida de ${formatShortDate(b5.run.date)}` : "Corra 5 km para desbloquear"}
+          />
+          <RecordCard
+            icon={<Medal size={16} />}
+            label="Melhor 10 km"
+            value={b10 ? formatClock(b10.sec) : null}
+            sub={b10 ? `pela corrida de ${formatShortDate(b10.run.date)}` : "Corra 10 km para desbloquear"}
+          />
+        </ul>
+      </section>
+
+      <section aria-labelledby="run-list">
+        <SectionTitle aside={`${runs.length} ${runs.length === 1 ? "corrida" : "corridas"}`}>
+          <span id="run-list">Suas corridas</span>
+        </SectionTitle>
+        <ul className="mt-3 flex flex-col gap-2.5">
+          {sorted.map((r) => {
+            const badge = badgeOf(r);
+            return (
+              <li key={r.id} className="surface flex items-center gap-4 rounded-lg px-4 py-3.5 sm:px-5">
+                <div className="flex w-11 shrink-0 flex-col items-center rounded-md bg-surface-2 py-1.5 text-center">
+                  <span className="num text-[18px] font-semibold leading-none text-ink">{Number(r.date.slice(8))}</span>
+                  <span className="mt-1 text-[10.5px] text-muted">{MONTH_SHORT[Number(r.date.slice(5, 7)) - 1]}</span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <span className="num text-[18px] font-semibold text-ink">{formatKm(r.distanceKm)}</span>
+                    {badge && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-accent/12 px-2 py-0.5 text-[11px] font-medium text-accent">
+                        <Trophy size={11} aria-hidden /> {badge}
+                      </span>
+                    )}
+                  </p>
+                  <p className="num mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-muted">
+                    <span>{formatClock(r.durationSec)}</span>
+                    <span aria-hidden className="text-faint">·</span>
+                    <span>{formatPace(paceOf(r))}</span>
+                    {r.effort && (
+                      <span className="inline-flex basis-full items-center gap-2 sm:basis-auto">
+                        <span aria-hidden className="hidden text-faint sm:inline">·</span>
+                        <span className="inline-flex items-center gap-1.5">
+                          <span aria-hidden className="size-2 rounded-full" style={{ background: EFFORT_COLOR[r.effort] }} />
+                          {EFFORT_LABEL[r.effort]}
+                        </span>
+                      </span>
+                    )}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center">
                   <button
                     type="button"
                     aria-label={`Compartilhar corrida de ${formatShortDate(r.date)}`}
                     onClick={() => onShare(r)}
-                    className="inline-flex size-8 items-center justify-center rounded-sm text-faint hover:bg-surface-2 hover:text-accent"
+                    className="inline-flex size-10 items-center justify-center rounded-md text-faint hover:bg-surface-2 hover:text-accent"
                   >
-                    <Share2 size={14} />
+                    <Share2 size={17} />
                   </button>
                   <button
                     type="button"
                     aria-label={`Editar corrida de ${formatShortDate(r.date)}`}
                     onClick={() => onEdit(r)}
-                    className="inline-flex size-8 items-center justify-center rounded-sm text-faint hover:bg-surface-2 hover:text-ink"
+                    className="inline-flex size-10 items-center justify-center rounded-md text-faint hover:bg-surface-2 hover:text-ink"
                   >
-                    <Pencil size={14} />
+                    <Pencil size={16} />
                   </button>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    </section>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
+const MONTH_SHORT = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const EFFORT_COLOR: Record<number, string> = {
+  1: "#7cc9a3",
+  2: "#3fb87c",
+  3: "#e3b341",
+  4: "#e8833a",
+  5: "#e0533d",
+};
+
+function RecordCard({ icon, label, value, sub }: { icon: React.ReactNode; label: string; value: string | null; sub: string }) {
+  const locked = value === null;
+  return (
+    <li className={cn("surface flex flex-col rounded-lg p-4 sm:p-5", locked && "opacity-75")}>
+      <span
+        className={cn(
+          "mb-3 inline-flex size-8 items-center justify-center rounded-full",
+          locked ? "bg-surface-2 text-faint" : "bg-accent/12 text-accent",
+        )}
+        aria-hidden
+      >
+        {locked ? <Lock size={14} /> : icon}
+      </span>
+      <span className="text-[12.5px] text-muted">{label}</span>
+      <span className={cn("num mt-1 text-[20px] font-semibold leading-tight sm:text-[22px]", locked ? "text-faint" : "text-ink")}>
+        {value ?? "—"}
+      </span>
+      <span className="mt-1 text-[12px] text-faint">{sub}</span>
+    </li>
   );
 }
 

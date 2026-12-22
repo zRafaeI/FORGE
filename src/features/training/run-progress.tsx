@@ -3,7 +3,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import type { Run } from "@/lib/domain/types";
-import { addDays, formatShortDate } from "@/lib/logic/dates";
+import { addDays, formatDuration, formatShortDate } from "@/lib/logic/dates";
 import { formatKm, formatPace, weekStart } from "@/lib/logic/training";
 import { Segmented } from "@/components/ui/form";
 import { cn } from "@/components/ui/cn";
@@ -29,7 +29,7 @@ function sum(runs: Run[], from: string, to: string) {
 }
 
 /** Progresso da corrida: total do período, comparação com o anterior e barras com o valor em cima. */
-export function RunProgress({ runs, today }: { runs: Run[]; today: string }) {
+export function RunProgress({ runs, restDays = [], today }: { runs: Run[]; restDays?: string[]; today: string }) {
   const [period, setPeriod] = useState<Period>("semana");
 
   const { bars, total, prev, from, to } = useMemo(() => {
@@ -75,6 +75,8 @@ export function RunProgress({ runs, today }: { runs: Run[]; today: string }) {
   const diff = total.km - prev.km;
   const prevLabel = period === "semana" ? "a semana passada" : `as ${period} semanas anteriores`;
   const avgWeek = period === "semana" ? null : total.km / Number(period);
+  const rest = new Set(restDays.filter((d) => d >= from && d <= to)).size;
+  const range = `${formatShortDate(from)} a ${formatShortDate(to)}`;
 
   return (
     <section aria-labelledby="run-progress" className="flex flex-col gap-4">
@@ -103,9 +105,7 @@ export function RunProgress({ runs, today }: { runs: Run[]; today: string }) {
               <span className="text-[15px] text-muted">km</span>
             </p>
             <p className="mt-2 text-[13px] text-muted">
-              {total.count === 0
-                ? "Nenhuma corrida no período"
-                : `${total.count} ${total.count === 1 ? "corrida" : "corridas"}${total.km ? ` · ritmo médio ${formatPace(total.sec / total.km)}` : ""}${avgWeek !== null ? ` · ${km1(avgWeek)} km por semana` : ""}`}
+              {total.count === 0 ? "Nenhuma corrida" : `${total.count} ${total.count === 1 ? "corrida" : "corridas"}`} · {range}
             </p>
           </div>
           {(total.km > 0 || prev.km > 0) && (
@@ -124,6 +124,16 @@ export function RunProgress({ runs, today }: { runs: Run[]; today: string }) {
             </p>
           )}
         </div>
+
+        <dl className="mt-5 grid grid-cols-3 gap-3 border-y border-line-soft py-4">
+          <MiniStat label="Tempo correndo" value={total.sec ? formatDuration(Math.round(total.sec / 60)) : "—"} />
+          <MiniStat label="Ritmo médio" value={total.km ? formatPace(total.sec / total.km) : "—"} />
+          {avgWeek !== null ? (
+            <MiniStat label="Média por semana" value={`${km1(avgWeek)} km`} />
+          ) : (
+            <MiniStat label="Descanso" value={`${rest} ${rest === 1 ? "dia" : "dias"}`} />
+          )}
+        </dl>
 
         <LineArea bars={bars} cumulative={period === "semana"} />
         {period === "semana" && <p className="mt-2 text-xs text-faint">A linha soma os km da semana, dia a dia.</p>}
@@ -243,5 +253,14 @@ function LineArea({ bars: input, cumulative }: { bars: Bar[]; cumulative: boolea
         )}
       </svg>
     </figure>
+  );
+}
+
+function MiniStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="truncate text-[12px] text-faint">{label}</dt>
+      <dd className="num mt-1 truncate text-[15px] font-semibold text-ink sm:text-[17px]">{value}</dd>
+    </div>
   );
 }

@@ -3,6 +3,7 @@ import { EMPTY_DATA } from "@/lib/domain/types";
 import { forgeDataSchema, runInputSchema, workoutInputSchema } from "@/lib/domain/schemas";
 import { addRun, addWorkout, deleteTrainingEntry, setRestDay } from "@/lib/store/actions";
 import {
+  bestForDistance,
   exerciseProgress,
   formatClock,
   formatPace,
@@ -117,5 +118,17 @@ describe("resumo das séries", () => {
     expect(summarizeSets([{ reps: 10, loadKg: 22.5 }])).toEqual(["10 · 22,5 kg"]);
     expect(summarizeSets([{ reps: 10, loadKg: 40 }, { reps: 8, loadKg: 45 }, { reps: 10, loadKg: 40 }])).toEqual(["10 · 40 kg", "8 · 45 kg", "10 · 40 kg"]);
     expect(topLoad([{ reps: 10, loadKg: 40 }, { reps: 8, loadKg: 45 }, { reps: 12 }])).toBe(45);
+  });
+});
+
+describe("bestForDistance", () => {
+  const run = (id: string, km: number, sec: number) => ({ id, date: "2026-12-01", distanceKm: km, durationSec: sec, createdAt: "" });
+  it("sem corrida longa o bastante, não tem marca", () => {
+    expect(bestForDistance([run("a", 4.9, 1500)], 5)).toBeNull();
+  });
+  it("usa o melhor ritmo entre as corridas que cobrem a distância", () => {
+    const b = bestForDistance([run("a", 5, 1800), run("b", 7, 2380), run("c", 3, 600)], 5)!;
+    expect(b.run.id).toBe("b");
+    expect(b.sec).toBe(1700);
   });
 });
