@@ -1,0 +1,280 @@
+import type { Run, TrainingData } from "@/lib/domain/types";
+import { formatLongDate } from "@/lib/logic/dates";
+import { formatClock, formatPace, paceOf, runRecords, trainingWeeks } from "@/lib/logic/training";
+
+/** Imagem da corrida no formato do Stories (1080 × 1920). */
+export const CARD_W = 1080;
+export const CARD_H = 1920;
+
+export type CardStyle = "fundo" | "transparente";
+
+export interface RunCardInfo {
+  date: string;
+  km: string;
+  time: string;
+  pace: string;
+  /** Destaque quando a corrida bate um recorde. */
+  badge?: string;
+  week?: string;
+}
+
+const num = (v: number, d = 2) => v.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: d });
+
+/** Junta o que vai no cartão: data, números, recorde e a semana. */
+export function runCardInfo(run: Pick<Run, "date" | "distanceKm" | "durationSec">, training: TrainingData): RunCardInfo {
+  const others = training.runs.filter((r) => !(r.date === run.date && r.distanceKm === run.distanceKm && r.durationSec === run.durationSec));
+  let badge: string | undefined;
+  if (others.length) {
+    const rec = runRecords(others);
+    if (rec && run.distanceKm > rec.longest.distanceKm) badge = "Nova maior distância";
+    else if (rec?.fastest && run.distanceKm >= 1 && paceOf(run as Run) < paceOf(rec.fastest)) badge = "Novo melhor ritmo";
+  }
+  const all = others.length === training.runs.length ? [...training.runs, run as Run] : training.runs;
+  const w = trainingWeeks({ ...training, runs: all }, run.date, 1)[0];
+  const week = w && w.runCount > 1 ? `${num(w.runKm, 1)} km na semana em ${w.runCount} corridas` : undefined;
+  return {
+    date: formatLongDate(run.date),
+    km: num(run.distanceKm),
+    time: formatClock(run.durationSec),
+    pace: formatPace(paceOf(run as Run)).replace(/\s*\/km$/, ""),
+    badge,
+    week,
+  };
+}
+
+const C = {
+  bg: "#011510",
+  accent: "#0CD56F",
+  ink: "#eaf6ef",
+  muted: "#8fb3a3",
+  mark: "#04261D",
+  markLine: "#134A38",
+};
+const FONT = "'Archivo Variable', Archivo, system-ui, sans-serif";
+
+function font(ctx: CanvasRenderingContext2D, weight: number, size: number, stretch: "normal" | "expanded" | "semi-expanded" = "normal") {
+  ctx.font = `${weight} ${size}px ${FONT}`;
+  try {
+    (ctx as CanvasRenderingContext2D & { fontStretch?: string }).fontStretch = stretch;
+  } catch {}
+}
+
+function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+/** O "F" do FORGE, igual ao ícone do app. */
+function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
+  const k = s / 32;
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(k, k);
+  roundRect(ctx, 1.5, 1.5, 29, 29, 8);
+  ctx.fillStyle = C.mark;
+  ctx.fill();
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = C.markLine;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(8, 19.5);
+  ctx.lineTo(24, 19.5);
+  ctx.lineTo(21.8, 24);
+  ctx.lineTo(10.2, 24);
+  ctx.closePath();
+  ctx.fillStyle = C.accent;
+  ctx.fill();
+  roundRect(ctx, 9.5, 9, 13, 6.5, 1.6);
+  ctx.fillStyle = C.ink;
+  ctx.fill();
+  ctx.restore();
+}
+
+/** Um traçado de percurso, sempre o mesmo para a mesma corrida. */
+function drawRoute(ctx: CanvasRenderingContext2D, seed: number, transparent: boolean) {
+  let s = seed || 1;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  const pts: [number, number][] = [];
+  let x = 150;
+  let y = 1350 + rnd() * 40;
+  for (let i = 0; i < 7; i++) {
+    pts.push([x, y]);
+    x += 110 + rnd() * 30;
+    y += (rnd() - 0.5) * 180;
+    y = Math.min(1450, Math.max(1265, y));
+  }
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  const path = () => {
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) {
+      const [px, py] = pts[i - 1];
+      const [cx, cy] = pts[i];
+      ctx.quadraticCurveTo(px, py, (px + cx) / 2, (py + cy) / 2);
+    }
+    const last = pts[pts.length - 1];
+    ctx.lineTo(last[0], last[1]);
+  };
+  path();
+  ctx.strokeStyle = "rgba(12,213,111,0.18)";
+  ctx.lineWidth = 34;
+  ctx.stroke();
+  path();
+  ctx.strokeStyle = C.accent;
+  ctx.lineWidth = 10;
+  if (transparent) {
+    ctx.shadowColor = "rgba(0,0,0,0.45)";
+    ctx.shadowBlur = 18;
+  }
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  const [sx, sy] = pts[0];
+  const [ex, ey] = pts[pts.length - 1];
+  ctx.fillStyle = C.ink;
+  ctx.beginPath();
+  ctx.arc(sx, sy, 14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = C.accent;
+  ctx.beginPath();
+  ctx.arc(ex, ey, 22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = C.bg;
+  ctx.beginPath();
+  ctx.arc(ex, ey, 9, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+export async function drawRunCard(canvas: HTMLCanvasElement, info: RunCardInfo, style: CardStyle, seed: number) {
+  try {
+    await Promise.all([
+      document.fonts.load(`800 100px 'Archivo Variable'`),
+      document.fonts.load(`500 40px 'Archivo Variable'`),
+    ]);
+  } catch {}
+  canvas.width = CARD_W;
+  canvas.height = CARD_H;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const transparent = style === "transparente";
+  ctx.clearRect(0, 0, CARD_W, CARD_H);
+
+  if (!transparent) {
+    ctx.fillStyle = C.bg;
+    ctx.fillRect(0, 0, CARD_W, CARD_H);
+    const g1 = ctx.createRadialGradient(CARD_W, 0, 0, CARD_W, 0, 1100);
+    g1.addColorStop(0, "rgba(12,213,111,0.26)");
+    g1.addColorStop(1, "rgba(12,213,111,0)");
+    ctx.fillStyle = g1;
+    ctx.fillRect(0, 0, CARD_W, CARD_H);
+    const g2 = ctx.createRadialGradient(0, CARD_H, 0, 0, CARD_H, 900);
+    g2.addColorStop(0, "rgba(12,213,111,0.12)");
+    g2.addColorStop(1, "rgba(12,213,111,0)");
+    ctx.fillStyle = g2;
+    ctx.fillRect(0, 0, CARD_W, CARD_H);
+    // curvas de nível, bem fracas
+    ctx.strokeStyle = "rgba(234,246,239,0.045)";
+    ctx.lineWidth = 2;
+    for (let i = 0; i < 9; i++) {
+      ctx.beginPath();
+      ctx.ellipse(CARD_W * 0.86, 1700, 260 + i * 120, 170 + i * 85, -0.35, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+  }
+
+  const shadow = (on: boolean) => {
+    ctx.shadowColor = on && transparent ? "rgba(0,0,0,0.55)" : "transparent";
+    ctx.shadowBlur = on && transparent ? 24 : 0;
+    ctx.shadowOffsetY = on && transparent ? 4 : 0;
+  };
+  shadow(true);
+  const L = 110;
+
+  // marca
+  drawMark(ctx, L, 290, 92);
+  font(ctx, 700, 50, "expanded");
+  ctx.fillStyle = C.ink;
+  ctx.textBaseline = "middle";
+  ctx.letterSpacing = "10px";
+  ctx.fillText("FORGE", L + 124, 337);
+  ctx.letterSpacing = "0px";
+
+  // data
+  ctx.textBaseline = "alphabetic";
+  font(ctx, 500, 44);
+  ctx.fillStyle = transparent ? C.ink : C.muted;
+  ctx.fillText(`Corrida · ${info.date}`, L, 560);
+
+  // distância
+  let size = 330;
+  font(ctx, 800, size, "expanded");
+  while (ctx.measureText(info.km).width > CARD_W - L * 2 - 190 && size > 180) {
+    size -= 10;
+    font(ctx, 800, size, "expanded");
+  }
+  ctx.fillStyle = C.ink;
+  ctx.fillText(info.km, L - 8, 560 + size * 0.95);
+  const kmW = ctx.measureText(info.km).width;
+  font(ctx, 700, 110, "expanded");
+  ctx.fillStyle = C.accent;
+  ctx.fillText("km", L + kmW + 22, 560 + size * 0.95);
+
+  // tempo e ritmo
+  const statY = 1060;
+  const col2 = L + 460;
+  font(ctx, 500, 40);
+  ctx.fillStyle = transparent ? C.ink : C.muted;
+  ctx.fillText("Tempo", L, statY);
+  ctx.fillText("Ritmo", col2, statY);
+  font(ctx, 750, 112, "semi-expanded");
+  ctx.fillStyle = C.ink;
+  ctx.fillText(info.time, L, statY + 120);
+  ctx.fillText(info.pace, col2, statY + 120);
+  const paceW = ctx.measureText(info.pace).width;
+  font(ctx, 600, 46);
+  ctx.fillStyle = transparent ? C.ink : C.muted;
+  ctx.fillText("/km", col2 + paceW + 14, statY + 120);
+
+  // percurso
+  shadow(false);
+  drawRoute(ctx, seed, transparent);
+  shadow(true);
+
+  // recorde e semana
+  let y = 1560;
+  if (info.badge) {
+    font(ctx, 700, 46);
+    const text = `🔥 ${info.badge}`;
+    const w = ctx.measureText(text).width + 72;
+    shadow(false);
+    roundRect(ctx, L, y - 62, w, 92, 46);
+    ctx.fillStyle = C.accent;
+    ctx.fill();
+    ctx.fillStyle = C.bg;
+    ctx.fillText(text, L + 36, y);
+    shadow(true);
+    y += 96;
+  }
+  if (info.week) {
+    font(ctx, 500, 42);
+    ctx.fillStyle = C.ink;
+    ctx.fillText(info.week, L, y);
+    y += 70;
+  }
+  font(ctx, 500, 40);
+  ctx.fillStyle = transparent ? C.ink : C.muted;
+  ctx.fillText("Disciplina se forja todo dia.", L, 1745);
+}
+
+export function canvasToFile(canvas: HTMLCanvasElement, name: string): Promise<File | null> {
+  return new Promise((resolve) =>
+    canvas.toBlob((b) => resolve(b ? new File([b], name, { type: "image/png" }) : null), "image/png"),
+  );
+}

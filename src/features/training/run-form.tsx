@@ -13,7 +13,19 @@ import { useToast } from "@/components/ui/feedback";
 import { decimalToInput, parseDecimal } from "@/components/ui/number";
 import { EffortPicker } from "./effort";
 
-export function RunFormDialog({ open, onClose, run, today }: { open: boolean; onClose: () => void; run?: Run; today: string }) {
+export function RunFormDialog({
+  open,
+  onClose,
+  run,
+  today,
+  onShare,
+}: {
+  open: boolean;
+  onClose: () => void;
+  run?: Run;
+  today: string;
+  onShare?: (r: Pick<Run, "date" | "distanceKm" | "durationSec">) => void;
+}) {
   const { update } = useForge();
   const toast = useToast();
   const [date, setDate] = useState(today);
@@ -59,8 +71,12 @@ export function RunFormDialog({ open, onClose, run, today }: { open: boolean; on
       update((d) => updateRun(d, run.id, r.data));
       toast({ message: "Corrida atualizada." });
     } else {
-      update((d) => addRun(d, r.data));
-      toast({ message: "Corrida registrada." });
+      const saved = r.data;
+      update((d) => addRun(d, saved));
+      toast({
+        message: "Corrida registrada. 🔥",
+        action: onShare ? { label: "Compartilhar", run: () => onShare(saved) } : undefined,
+      });
     }
     onClose();
   }

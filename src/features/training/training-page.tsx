@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Copy, Dumbbell, Footprints, Moon, Pencil, Plus, Trash2, TrendingUp } from "lucide-react";
+import { Copy, Dumbbell, Footprints, Moon, Pencil, Plus, Share2, Trash2, TrendingUp } from "lucide-react";
 import type { TrainingData } from "@/lib/domain/types";
 import { deleteTrainingEntry, restoreTrainingEntry } from "@/lib/store/actions";
 import { useForge } from "@/lib/store/forge-store";
@@ -32,6 +32,7 @@ import { Menu } from "@/components/ui/menu";
 import { cn } from "@/components/ui/cn";
 import { EFFORT_LABEL } from "./effort";
 import { RunFormDialog } from "./run-form";
+import { RunShareDialog, type ShareableRun } from "./run-share";
 import { RestFormDialog } from "./rest-form";
 import { WorkoutFormDialog } from "./workout-form";
 import { PlansSection, planToTemplate } from "./plans-section";
@@ -72,6 +73,7 @@ function TrainingContent({ today }: { today: string }) {
   const [editingWorkout, setEditingWorkout] = useState<TrainingData["workouts"][number] | "new" | null>(null);
   const [repeating, setRepeating] = useState<TrainingData["workouts"][number] | null>(null);
   const [restOpen, setRestOpen] = useState(false);
+  const [sharing, setSharing] = useState<ShareableRun | null>(null);
   const [deleting, setDeleting] = useState<TrainingEntry | null>(null);
 
   const weeks = useMemo(() => trainingWeeks(t, today, 8), [t, today]);
@@ -239,11 +241,13 @@ function TrainingContent({ today }: { today: string }) {
               </section>
             </>
           )}
-          <Runs runs={t.runs} onNew={() => setEditingRun("new")} onEdit={(r) => setEditingRun(r)} />
+          <Runs runs={t.runs} onNew={() => setEditingRun("new")} onEdit={(r) => setEditingRun(r)} onShare={(r) => setSharing(r)} />
         </div>
       )}
 
+      <RunShareDialog run={sharing} onClose={() => setSharing(null)} />
       <RunFormDialog
+        onShare={(r) => setSharing(r)}
         open={editingRun !== null}
         onClose={() => setEditingRun(null)}
         run={editingRun && editingRun !== "new" ? editingRun : undefined}
@@ -307,10 +311,12 @@ function Runs({
   runs,
   onNew,
   onEdit,
+  onShare,
 }: {
   runs: TrainingData["runs"];
   onNew: () => void;
   onEdit: (r: TrainingData["runs"][number]) => void;
+  onShare: (r: TrainingData["runs"][number]) => void;
 }) {
   const rec = runRecords(runs);
   if (!rec)
@@ -338,7 +344,7 @@ function Runs({
         />
         <WeekStat label="Total acumulado" value={formatKm(Math.round(rec.totalKm * 10) / 10)} sub={`${rec.count} corridas`} />
       </dl>
-      <div className="overflow-x-auto rounded-lg border border-line-soft">
+      <div className="relative overflow-x-auto rounded-lg border border-line-soft">
         <table className="w-full min-w-[480px] text-left text-sm">
           <thead className="bg-surface text-xs text-faint">
             <tr>
@@ -347,7 +353,7 @@ function Runs({
               <th className="px-4 py-3 text-right font-medium">Tempo</th>
               <th className="px-4 py-3 text-right font-medium">Ritmo</th>
               <th className="hidden px-4 py-3 font-medium md:table-cell">Esforço</th>
-              <th className="w-12 px-2">
+              <th className="w-20 px-2">
                 <span className="sr-only">Ações</span>
               </th>
             </tr>
@@ -362,7 +368,15 @@ function Runs({
                   {formatPace(paceOf(r))}
                 </td>
                 <td className="hidden px-4 py-3 text-muted md:table-cell">{r.effort ? EFFORT_LABEL[r.effort] : "—"}</td>
-                <td className="px-2">
+                <td className="whitespace-nowrap px-2 text-right">
+                  <button
+                    type="button"
+                    aria-label={`Compartilhar corrida de ${formatShortDate(r.date)}`}
+                    onClick={() => onShare(r)}
+                    className="inline-flex size-8 items-center justify-center rounded-sm text-faint hover:bg-surface-2 hover:text-accent"
+                  >
+                    <Share2 size={14} />
+                  </button>
                   <button
                     type="button"
                     aria-label={`Editar corrida de ${formatShortDate(r.date)}`}
