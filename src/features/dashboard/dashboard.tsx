@@ -8,6 +8,8 @@ import { ChallengeCard } from "@/features/challenges/challenge-card";
 import { BookOpen, CalendarPlus, ChevronRight, Dumbbell, Flame, Footprints, HandHeart, Plus, UtensilsCrossed, Wand2, type LucideIcon } from "lucide-react";
 import type { CategoryId } from "@/lib/domain/types";
 import { useForge } from "@/lib/store/forge-store";
+import { archiveAllHabits, habitsToActivities } from "@/lib/store/actions";
+import { useToast } from "@/components/ui/feedback";
 import { useNow } from "@/lib/store/use-clock";
 import { formatLongDate, greetingFor, lastNDays, nowMinutes, timeToMinutes, toDateKey, weekday } from "@/lib/logic/dates";
 
@@ -32,6 +34,7 @@ import { DaySummary, dayRings, dayScore } from "./day-summary";
 import { WeekBars } from "./week-bars";
 import { NowCard } from "./now-card";
 import { WeekRecap } from "./week-recap";
+import { RemindersCard } from "@/features/reminders/reminders-card";
 import { TimelineItem } from "@/features/routine/routine-page";
 import { closedStreak, countdownState } from "@/lib/logic/countdown";
 import { StreakCard } from "@/features/countdown/streak-card";
@@ -52,6 +55,19 @@ function DashboardContent({ now }: { now: Date }) {
   const nowMin = nowMinutes(now);
   const actions = useItemActions(today);
   const [builder, setBuilder] = useState(false);
+  const { update } = useForge();
+  const toast = useToast();
+  const moveHabits = () => {
+    const before = data;
+    const n = data.habits.filter((h) => !h.archivedAt).length;
+    update((d) => habitsToActivities(d).data);
+    toast({ message: `${n} ${n === 1 ? "hábito virou atividade" : "hábitos viraram atividades"} da rotina.`, action: { label: "Desfazer", run: () => update(() => before) } });
+  };
+  const archiveHabits = () => {
+    const before = data;
+    update((d) => archiveAllHabits(d));
+    toast({ message: "Hábitos arquivados. O histórico continua guardado.", action: { label: "Desfazer", run: () => update(() => before) } });
+  };
 
   const index = useMemo(() => indexCheckIns(data.checkIns), [data.checkIns]);
   const items = useMemo(() => itemsForDay(data, today, index), [data, today, index]);
@@ -129,6 +145,8 @@ function DashboardContent({ now }: { now: Date }) {
       {/* O que fazer agora */}
       <NowCard items={activities} nowMin={nowMin} onToggle={(i) => actions.toggle(i)} />
 
+      <RemindersCard />
+
       {/* Seu dia: rotina, treino, refeições e água */}
       <DaySummary data={data} today={today} items={activities} />
 
@@ -196,6 +214,19 @@ function DashboardContent({ now }: { now: Date }) {
           {habits.length > 0 && (
             <div className="mt-10">
               <h2 className="type-title mb-2 text-[15px]">Hábitos de hoje</h2>
+              <div className="mb-3 flex flex-col gap-3 rounded-lg border border-accent/30 bg-accent/5 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+                <p className="min-w-0 text-[13px] text-muted sm:flex-1">
+                  Os hábitos agora fazem parte da <span className="text-ink">rotina</span>. Mova os seus para lá com um toque: eles passam a contar no anel e no “Agora”.
+                </p>
+                <div className="flex items-center gap-1">
+                  <Button size="sm" variant="primary" onClick={moveHabits}>
+                    Mover para a rotina
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={archiveHabits}>
+                    Arquivar
+                  </Button>
+                </div>
+              </div>
               {openHabits.length > 0 ? (
                 <ul>
                   {openHabits.map((i) => (

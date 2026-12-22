@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { MapPin, Pause, Play, Square, X } from "lucide-react";
+import { MapPin, Pause, Play, Square, Volume2, VolumeX, X } from "lucide-react";
+import { distanceM } from "@/lib/logic/geo";
 import { formatClock, formatPace } from "@/lib/logic/training";
 import { acceptPoint, encodePath, projectPath, splitsFrom, trackDistanceM, type TrackPoint } from "@/lib/logic/geo";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,38 @@ export interface LiveRunResult {
 }
 
 const KEY = "forge:live-run";
+const VOICE_KEY = "forge:run-voice";
+
+/** "6 minutos e 10 segundos" — do jeito que se fala. */
+function spokenTime(sec: number): string {
+  const s = Math.round(sec);
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  const parts = [h ? `${h} ${h === 1 ? "hora" : "horas"}` : "", m ? `${m} ${m === 1 ? "minuto" : "minutos"}` : "", r ? `${r} ${r === 1 ? "segundo" : "segundos"}` : ""].filter(Boolean);
+  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} e ${parts[parts.length - 1]}` : parts[0] || "0 segundos";
+}
+
+/** Ritmo falado: "6 e 10 por quilômetro". */
+function spokenPace(secPerKm: number): string {
+  const m = Math.floor(secPerKm / 60);
+  const s = Math.round(secPerKm % 60);
+  return s ? `${m} e ${s} por quilômetro` : `${m} minutos por quilômetro`;
+}
+
+function speak(text: string) {
+  try {
+    const synth = window.speechSynthesis;
+    if (!synth) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "pt-BR";
+    u.rate = 1.02;
+    const v = synth.getVoices().find((x) => x.lang?.toLowerCase().startsWith("pt-br")) ?? synth.getVoices().find((x) => x.lang?.toLowerCase().startsWith("pt"));
+    if (v) u.voice = v;
+    synth.cancel();
+    synth.speak(u);
+  } catch {}
+}
 type Saved = { pts: TrackPoint[]; elapsed: number; date: string; savedAt: number };
 
 const todayKey = () => {
@@ -50,6 +83,25 @@ export function RunLive({ open, onClose, onFinish }: { open: boolean; onClose: (
   const watch = useRef<number | null>(null);
   const lock = useRef<{ release: () => Promise<void> } | null>(null);
   const date = useRef(todayKey());
+  const dist = useRef(0);
+  const nextKm = useRef(1);
+  const lastKmAt = useRef(0);
+  const [voice, setVoiceState] = useState(() => {
+    try {
+      return localStorage.getItem(VOICE_KEY) !== "0";
+    } catch {
+      return true;
+    }
+  });
+  const voiceRef = useRef(voice);
+  voiceRef.current = voice;
+  const setVoice = (v: boolean) => {
+    setVoiceState(v);
+    try {
+      localStorage.setItem(VOICE_KEY, v ? "1" : "0");
+    } catch {}
+    if (v) speak("Aviso por voz ligado.");
+  };
 
   const elapsed = () => elapsedBase.current + (startedAt.current ? performance.now() - startedAt.current : 0);
 
@@ -82,7 +134,21 @@ export function RunLive({ open, onClose, onFinish }: { open: boolean; onClose: (
         setGps({ acc: Math.round(pos.coords.accuracy), error: null });
         if (!startedAt.current) return; // pausado ou ainda não começou: só mede o sinal
         const p: TrackPoint = { lat: pos.coords.latitude, lng: pos.coords.longitude, t: elapsed(), acc: pos.coords.accuracy };
-        if (acceptPoint(pts.current[pts.current.length - 1], p)) pts.current.push(p);
+        const prev = pts.current[pts.current.length - 1];
+        if (acceptPoint(prev, p)) {
+          if (prev) dist.current += distanceM(prev, p);
+          pts.current.push(p);
+          // a cada km fechado, uma voz conta a distância, o tempo e o ritmo daquele km
+          if (dist.current >= nextKm.current * 1000) {
+            const km = nextKm.current;
+            const lap = (p.t - lastKmAt.current) / 1000;
+            lastKmAt.current = p.t;
+            nextKm.current += 1;
+            navigator.vibrate?.([80, 60, 80]);
+            if (voiceRef.current)
+              speak(`${km} ${km === 1 ? "quilômetro" : "quilômetros"}. Tempo total, ${spokenTime(p.t / 1000)}. Ritmo do último quilômetro: ${spokenPace(lap)}.`);
+          }
+        }
       },
       (err) =>
         setGps({
@@ -136,6 +202,11 @@ export function RunLive({ open, onClose, onFinish }: { open: boolean; onClose: (
       elapsedBase.current = 0;
       date.current = todayKey();
     }
+    dist.current = trackDistanceM(pts.current);
+    nextKm.current = Math.floor(dist.current / 1000) + 1;
+    lastKmAt.current = pts.current[pts.current.length - 1]?.t ?? 0;
+    // o iPhone só deixa falar depois de um toque: este é o toque
+    if (voiceRef.current) speak(from ? "Corrida retomada." : "Corrida iniciada. Bora!");
     setResume(null);
     startedAt.current = performance.now();
     setPhase("correndo");
@@ -147,10 +218,12 @@ export function RunLive({ open, onClose, onFinish }: { open: boolean; onClose: (
     startedAt.current = null;
     setPhase("pausado");
     persist();
+    if (voiceRef.current) speak("Corrida pausada.");
   }
   function resumeRun() {
     startedAt.current = performance.now();
     setPhase("correndo");
+    if (voiceRef.current) speak("Retomando.");
   }
   function reset() {
     stopWatch();
@@ -175,6 +248,7 @@ export function RunLive({ open, onClose, onFinish }: { open: boolean; onClose: (
       }
       return;
     }
+    if (voiceRef.current) speak(`Corrida finalizada. ${km.toFixed(2).replace(".", ",")} quilômetros em ${spokenTime(secs)}.`);
     const result: LiveRunResult = {
       date: date.current,
       distanceKm: Math.round(km * 100) / 100,
@@ -220,9 +294,21 @@ export function RunLive({ open, onClose, onFinish }: { open: boolean; onClose: (
           GPS: <span className="text-ink">{signal}</span>
           {gps.acc !== null && <span className="num text-faint">±{gps.acc} m</span>}
         </p>
-        <button type="button" onClick={close} aria-label="Fechar" className="inline-flex size-10 items-center justify-center rounded-full text-muted hover:bg-surface-2">
-          <X size={20} />
-        </button>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setVoice(!voice)}
+            aria-pressed={voice}
+            aria-label={voice ? "Desligar aviso por voz" : "Ligar aviso por voz"}
+            className={cn("inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-[12.5px]", voice ? "bg-accent/12 text-accent" : "text-muted hover:bg-surface-2")}
+          >
+            {voice ? <Volume2 size={17} /> : <VolumeX size={17} />}
+            <span>{voice ? "Voz a cada km" : "Sem voz"}</span>
+          </button>
+          <button type="button" onClick={close} aria-label="Fechar" className="inline-flex size-10 items-center justify-center rounded-full text-muted hover:bg-surface-2">
+            <X size={20} />
+          </button>
+        </div>
       </div>
 
       <div className="flex flex-1 flex-col items-center justify-center gap-6 px-6">

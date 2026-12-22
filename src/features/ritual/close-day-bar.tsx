@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui/feedback";
 import { closeDay } from "@/lib/store/actions";
 import { useForge } from "@/lib/store/forge-store";
 import { useShortcut } from "@/lib/use-shortcut";
+import { useReminders } from "@/features/reminders/use-reminders";
 import { CloseDayDialog, MOOD_EMOJI } from "./ritual-card";
 
 /** Rodapé com o "Fechar o dia" (ou o dia já fechado e a promessa de amanhã). Usado nos cards do Dashboard. */
@@ -14,6 +15,7 @@ export function CloseDayBar({ today, toastFirst }: { today: string; toastFirst?:
   const { data, update } = useForge();
   const toast = useToast();
   const [open, setOpen] = useState(false);
+  const reminders = useReminders();
   useShortcut("fechar-dia", () => setOpen(true));
   const ritual = data.rituals?.[today];
   const closed = !!ritual?.closedAt;
@@ -54,7 +56,8 @@ export function CloseDayBar({ today, toastFirst }: { today: string; toastFirst?:
         onToggle={() => {}}
         initial={{ mood: ritual?.mood, tomorrow: ritual?.tomorrow, promiseTime: promiseTomorrow?.time }}
         defaultTime={data.profile?.wakeTime}
-        remindersOn={!!data.dailyReminder?.enabled}
+        remindersOn={reminders.on}
+        onEnableReminders={() => reminders.turnOn()}
         onSave={(input) => {
           update((d) => closeDay(d, today, input));
           toast({

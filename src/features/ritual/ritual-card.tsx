@@ -323,6 +323,7 @@ export function CloseDayDialog({
   onSave,
   defaultTime,
   remindersOn,
+  onEnableReminders,
 }: {
   open: boolean;
   onClose: () => void;
@@ -334,6 +335,8 @@ export function CloseDayDialog({
   defaultTime?: string;
   /** O lembrete diário está ligado? Sem ele, a promessa não chega no celular. */
   remindersOn?: boolean;
+  /** Liga as notificações num toque (pede a permissão do aparelho). */
+  onEnableReminders?: () => Promise<boolean>;
 }) {
   const [mood, setMood] = useState<DayMood | undefined>();
   const [tomorrow, setTomorrow] = useState("");
@@ -449,7 +452,14 @@ export function CloseDayDialog({
                 </div>
               )}
               {remind && !remindersOn && (
-                <p className="mt-2.5 text-[12px] text-warn">Para chegar no celular, ligue o lembrete diário em Configurações.</p>
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-warn/10 px-3 py-2">
+                  <p className="text-[12px] text-warn">As notificações estão desligadas neste aparelho.</p>
+                  {onEnableReminders && (
+                    <Button size="sm" onClick={() => void onEnableReminders()}>
+                      Ligar agora
+                    </Button>
+                  )}
+                </div>
               )}
             </div>
           )}

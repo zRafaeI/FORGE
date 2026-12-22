@@ -6,6 +6,7 @@ import { CATEGORIES } from "@/lib/domain/categories";
 import { CATEGORY_IDS, type CategoryId } from "@/lib/domain/types";
 import { fieldErrors, profileInputSchema } from "@/lib/domain/schemas";
 import { applyRoutine } from "@/lib/logic/routine-template";
+import { useReminders } from "@/features/reminders/use-reminders";
 import { initialBuilder, RoutineBuilderForm, toAnswers, type BuilderState } from "@/features/routine/routine-builder";
 import { completeOnboarding } from "@/lib/store/actions";
 import { useForge } from "@/lib/store/forge-store";
@@ -18,6 +19,7 @@ const STEPS = ["Apresentação", "Ritmo", "Áreas", "Rotina"] as const;
 
 export function OnboardingFlow() {
   const { update } = useForge();
+  const reminders = useReminders();
   const [step, setStep] = useState(0);
   const [name, setName] = useState("");
   const [wakeTime, setWake] = useState("05:30");
@@ -53,6 +55,8 @@ export function OnboardingFlow() {
   function finish(withRoutine: boolean) {
     const r = profileInputSchema.safeParse(profile);
     if (!r.success) return;
+    // Já pede as notificações neste toque (o iPhone só pede a partir de um toque).
+    if (reminders.availability === "ready") void reminders.turnOn({ quiet: true });
     update((d) => {
       const base = completeOnboarding(d, r.data, []);
       return withRoutine && builder ? applyRoutine(base, toAnswers(builder)).data : base;

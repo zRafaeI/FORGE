@@ -698,3 +698,30 @@ export function reopenDay(data: ForgeData, date: DateKey): ForgeData {
   void _drop;
   return { ...next, dailyReminder: rest };
 }
+
+/**
+ * Os hábitos saíram do app: cada hábito ativo vira uma atividade da rotina (mesmo nome,
+ * área, dias e horário) e o hábito é arquivado. O histórico dos dias anteriores fica guardado.
+ */
+export function habitsToActivities(data: ForgeData, now = new Date()): { data: ForgeData; moved: number } {
+  const active = data.habits.filter((h) => !h.archivedAt);
+  if (!active.length) return { data, moved: 0 };
+  const iso = now.toISOString();
+  const taken = new Set(data.activities.filter((a) => !a.archivedAt).map((a) => a.title.trim().toLocaleLowerCase("pt-BR")));
+  let next = data;
+  for (const h of active) {
+    if (taken.has(h.title.trim().toLocaleLowerCase("pt-BR"))) continue;
+    next = addActivity(
+      next,
+      { title: h.title, category: h.category, priority: "media", ...(h.targetTime ? { time: h.targetTime } : {}), recurrence: h.recurrence },
+      now,
+    );
+  }
+  return { data: { ...next, habits: next.habits.map((h) => (h.archivedAt ? h : { ...h, archivedAt: iso, updatedAt: iso })) }, moved: active.length };
+}
+
+/** Arquiva todos os hábitos ativos (somem do dia a dia; o histórico fica). */
+export function archiveAllHabits(data: ForgeData, now = new Date()): ForgeData {
+  const iso = now.toISOString();
+  return { ...data, habits: data.habits.map((h) => (h.archivedAt ? h : { ...h, archivedAt: iso, updatedAt: iso })) };
+}
