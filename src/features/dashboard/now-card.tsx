@@ -6,6 +6,7 @@ import { formatDuration, minutesToTime, timeToMinutes } from "@/lib/logic/dates"
 import { CATEGORIES } from "@/lib/domain/categories";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/cn";
+import { Buddy, sceneFor } from "./buddy";
 
 function inTime(min: number) {
   if (min < 1) return "agora";
@@ -64,7 +65,10 @@ export function NowCard({ items, nowMin, onToggle }: { items: DayItem[]; nowMin:
               </>
             )}
           </p>
-          <h2 className="type-display mt-1.5 truncate text-[1.9rem] leading-tight text-ink sm:text-[2.4rem]">{focus.title}</h2>
+          <div className="mt-1.5 flex min-w-0 items-end gap-2">
+            <h2 className="type-display truncate text-[1.9rem] leading-tight text-ink sm:text-[2.4rem]">{focus.title}</h2>
+            <Buddy scene={sceneFor(focus.title, focus.category)} className="-mb-1 h-12 w-auto shrink-0 sm:h-14" />
+          </div>
           <p className="num mt-1.5 flex flex-wrap items-center gap-x-2 text-[14px] text-muted">
             <Clock size={14} aria-hidden />
             <span>

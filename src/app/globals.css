@@ -377,3 +377,46 @@ html[data-theme$="-light"] .danger-text {
     box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-accent) 30%, transparent), 0 0 40px color-mix(in oklab, var(--color-accent) 35%, transparent);
   }
 }
+
+/* Bonequinho do card "Agora" */
+.buddy .bd-floor { stroke: var(--color-line); stroke-width: 1.5; stroke-linecap: round; }
+.buddy .bd-k { stroke: var(--color-ink); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; fill: none; }
+.buddy .bd-kf { fill: var(--color-ink); }
+.buddy .bd-o { stroke: var(--color-accent); stroke-width: 3; stroke-linecap: round; fill: none; }
+.buddy .bd-of { fill: var(--color-accent); }
+.buddy .bd-scr { fill: var(--color-surface); }
+.buddy .bd-tint { fill: color-mix(in oklab, var(--color-accent) 30%, var(--color-surface)); }
+.buddy .bd-mid { fill: color-mix(in oklab, var(--color-accent) 60%, var(--color-surface)); }
+.buddy .bd-z { fill: var(--color-accent); font-weight: 600; animation: bd-zz 2.4s infinite; opacity: 0; }
+.bd-type { animation: bd-type .35s ease-in-out infinite; }
+.bd-blink { animation: bd-blink 1.2s infinite; }
+.bd-nod { animation: bd-nod 2.4s ease-in-out infinite; }
+.bd-swa { animation: bd-swa .6s ease-in-out infinite; }
+.bd-swb { animation: bd-swb .6s ease-in-out infinite; }
+.bd-bob { animation: bd-type .3s ease-in-out infinite; }
+.bd-speed { animation: bd-speed .8s infinite; opacity: 0; }
+.bd-squat { animation: bd-squat 1.4s ease-in-out infinite; }
+.bd-breathe { animation: bd-breathe 3s ease-in-out infinite; }
+.bd-spoon { animation: bd-spoon 1.6s ease-in-out infinite; }
+.bd-steam { animation: bd-steam 1.6s infinite; opacity: 0; }
+.bd-page { animation: bd-page 2.6s ease-in-out infinite; }
+.bd-glow { animation: bd-glow 2.8s ease-in-out infinite; }
+.bd-sway { animation: bd-sway 2.4s ease-in-out infinite; }
+@keyframes bd-type { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes bd-blink { 0%, 100% { opacity: 1; } 50% { opacity: .2; } }
+@keyframes bd-nod { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(4deg); } }
+@keyframes bd-swa { 0%, 100% { transform: rotate(32deg); } 50% { transform: rotate(-32deg); } }
+@keyframes bd-swb { 0%, 100% { transform: rotate(-32deg); } 50% { transform: rotate(32deg); } }
+@keyframes bd-speed { 0% { transform: translateX(0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateX(-30px); opacity: 0; } }
+@keyframes bd-squat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(9px); } }
+@keyframes bd-zz { 0% { transform: translate(0, 0); opacity: 0; } 30% { opacity: 1; } 100% { transform: translate(10px, -26px); opacity: 0; } }
+@keyframes bd-breathe { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.08); } }
+@keyframes bd-spoon { 0%, 100% { transform: rotate(0); } 50% { transform: rotate(-48deg); } }
+@keyframes bd-steam { 0% { transform: translateY(0); opacity: 0; } 40% { opacity: .9; } 100% { transform: translateY(-12px); opacity: 0; } }
+@keyframes bd-page { 0%, 60% { transform: scaleX(1); } 80%, 100% { transform: scaleX(-1); } }
+@keyframes bd-glow { 0%, 100% { transform: scale(.9); opacity: .6; } 50% { transform: scale(1.1); opacity: 1; } }
+@keyframes bd-sway { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .buddy * { animation: none !important; }
+  .buddy .bd-z, .buddy .bd-speed, .buddy .bd-steam { opacity: 1; }
+}
