@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { CalendarClock, ChevronLeft, ChevronRight, Droplet, Pencil, Plus, Scale, Trash2, UtensilsCrossed } from "lucide-react";
 import type { MealLog } from "@/lib/domain/types";
 import { weightSchema } from "@/lib/domain/schemas";
 import {
+  addMeal,
   addWeight,
   deleteMeal,
   deleteWeight,
@@ -13,8 +14,10 @@ import {
 } from "@/lib/store/actions";
 import { useForge } from "@/lib/store/forge-store";
 import { useToday } from "@/lib/store/use-clock";
-import { addDays, formatLongDate, formatShortDate } from "@/lib/logic/dates";
-import { dayPlan, formatMl, formatWeight, nutritionHistory, weightSeries } from "@/lib/logic/nutrition";
+import { addDays, formatLongDate, formatShortDate, minutesToTime, nowMinutes } from "@/lib/logic/dates";
+import { dayPlan, formatMl, formatWeight, nutritionHistory, waterOn, weightSeries } from "@/lib/logic/nutrition";
+import { CheckButton } from "@/components/ui/check";
+import { ProgressRing } from "@/components/ui/progress";
 import { PageHeader, SectionTitle } from "@/components/layout/page-header";
 import { Button, IconButton } from "@/components/ui/button";
 import { EmptyState, useToast } from "@/components/ui/feedback";
@@ -41,7 +44,25 @@ function NutritionContent({ today }: { today: string }) {
   const [planOpen, setPlanOpen] = useState(false);
   const { slots, extras } = useMemo(() => dayPlan(n, date), [n, date]);
   const isToday = date === today;
-  const history = useMemo(() => nutritionHistory(n, addDays(today, -1), 7).filter((h) => h.meals.length || h.waterMl), [n, today]);
+  const week = useMemo(() => nutritionHistory(n, today, 7).reverse(), [n, today]);
+  const latest = useRef(data);
+  latest.current = data;
+
+  /** Um toque: marca o horário do plano como feito (agora, se for hoje). */
+  const quickLog = (planned: { id: string; name: string; time: string }) => {
+    const time = isToday ? minutesToTime(nowMinutes()) : planned.time;
+    update((d) => addMeal(d, { date, time, name: planned.name, plannedMealId: planned.id }));
+    toast({
+      message: `${planned.name} registrado.`,
+      action: {
+        label: "Detalhes",
+        run: () => {
+          const m = latest.current.nutrition.meals.find((x) => x.date === date && x.plannedMealId === planned.id);
+          if (m) setMealDialog({ meal: m });
+        },
+      },
+    });
+  };
 
   const removeMeal = (m: MealLog) => {
     update((d) => deleteMeal(d, m.id));
@@ -75,6 +96,7 @@ function NutritionContent({ today }: { today: string }) {
       />
 
       <div className="flex flex-col gap-12">
+        <DaySummary date={date} isToday={isToday} done={slots.filter((x) => x.log).length + extras.length} planned={slots.length} waterMl={waterOn(n, date)} goal={n.waterGoalMl} />
         <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
           {/* Refeições do dia */}
           <section aria-labelledby="meals-title">
@@ -121,30 +143,36 @@ function NutritionContent({ today }: { today: string }) {
               <ol>
                 {slots.map(({ planned, log }) => (
                   <li key={planned.id} className="flex items-start gap-4 border-b border-line-soft py-3.5">
+                    <span className="pt-0.5">
+                      <CheckButton
+                        status={log ? "done" : undefined}
+                        label={planned.name}
+                        onToggle={() => (log ? removeMeal(log) : quickLog(planned))}
+                      />
+                    </span>
                     <span className={cn("num w-12 shrink-0 pt-0.5 text-sm", log ? "text-muted" : "text-faint")}>{log?.time ?? planned.time}</span>
                     <div className="min-w-0 flex-1">
                       <p className={cn("text-[15px]", !log && "text-muted")}>{planned.name}</p>
                       {log ? (
-                        <p className="mt-0.5 text-sm text-muted">{log.description || "Registrada"}</p>
+                        log.description ? (
+                          <p className="mt-0.5 text-sm text-muted">{log.description}</p>
+                        ) : (
+                          <button type="button" onClick={() => setMealDialog({ meal: log })} className="mt-0.5 text-xs text-faint hover:text-accent">
+                            + o que você comeu (opcional)
+                          </button>
+                        )
                       ) : (
-                        <p className="mt-0.5 text-xs text-faint">Planejada para {planned.time}</p>
+                        <p className="mt-0.5 text-xs text-faint">Toque no círculo quando comer</p>
                       )}
                     </div>
-                    {log ? (
-                      mealMenu(log)
-                    ) : (
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        onClick={() => setMealDialog({ prefill: { date, name: planned.name, time: planned.time, plannedMealId: planned.id } })}
-                      >
-                        Registrar
-                      </Button>
-                    )}
+                    {log && mealMenu(log)}
                   </li>
                 ))}
                 {extras.map((m) => (
                   <li key={m.id} className="flex items-start gap-4 border-b border-line-soft py-3.5">
+                    <span className="pt-0.5">
+                      <CheckButton status="done" label={m.name} onToggle={() => removeMeal(m)} />
+                    </span>
                     <span className="num w-12 shrink-0 pt-0.5 text-sm text-muted">{m.time ?? "—"}</span>
                     <div className="min-w-0 flex-1">
                       <p className="text-[15px]">
@@ -164,27 +192,7 @@ function NutritionContent({ today }: { today: string }) {
           </div>
         </div>
 
-        {history.length > 0 && (
-          <section aria-labelledby="hist-title">
-            <SectionTitle aside="Últimos 7 dias">
-              <span id="hist-title">Histórico</span>
-            </SectionTitle>
-            <ol className="mt-2">
-              {history.map((h) => (
-                <li key={h.date} className="grid gap-2 border-b border-line-soft py-4 sm:grid-cols-[180px_1fr_auto] sm:gap-6">
-                  <button type="button" onClick={() => setDate(h.date)} className="text-left text-sm text-muted hover:text-ink">
-                    {formatLongDate(h.date)}
-                  </button>
-                  <p className="text-sm">{h.meals.length ? h.meals.map((m) => m.name).join(", ") : <span className="text-faint">Sem refeições registradas</span>}</p>
-                  <p className="num inline-flex items-center gap-1.5 text-sm text-muted">
-                    <Droplet size={13} className="text-accent" aria-hidden />
-                    {h.waterMl ? formatMl(h.waterMl) : "—"}
-                  </p>
-                </li>
-              ))}
-            </ol>
-          </section>
-        )}
+        <WeekGrid week={week} plannedCount={n.plan.length} goal={n.waterGoalMl} selected={date} today={today} onSelect={setDate} />
 
         <WeightSection today={today} />
       </div>
@@ -277,6 +285,145 @@ function WeightSection({ today }: { today: string }) {
           <p className="self-center text-sm text-faint">O gráfico aparece a partir do segundo registro.</p>
         )}
       </div>
+    </section>
+  );
+}
+
+/* ---------- Resumo do dia ---------- */
+
+function DaySummary({
+  date,
+  isToday,
+  done,
+  planned,
+  waterMl,
+  goal,
+}: {
+  date: string;
+  isToday: boolean;
+  done: number;
+  planned: number;
+  waterMl: number;
+  goal?: number;
+}) {
+  const mealsRatio = planned ? Math.min(done / planned, 1) : null;
+  const waterRatio = goal ? Math.min(waterMl / goal, 1) : null;
+  const all = planned > 0 && done >= planned && (!goal || waterMl >= goal);
+  return (
+    <section aria-label={`Resumo de ${isToday ? "hoje" : formatLongDate(date)}`} className="surface rounded-lg p-5 sm:p-6">
+      <div className="grid grid-cols-2 gap-4 sm:gap-8">
+        <div className="flex flex-col items-center gap-3 text-center sm:flex-row sm:gap-4 sm:text-left">
+          <ProgressRing value={mealsRatio} size={76} stroke={7} label={`${done} de ${planned || done} refeições`}>
+            <UtensilsCrossed size={20} className="text-accent" aria-hidden />
+          </ProgressRing>
+          <div className="min-w-0">
+            <p className="text-[12.5px] text-muted">Refeições</p>
+            <p className="num text-[22px] font-semibold leading-tight text-ink sm:text-[26px]">
+              {done}
+              {planned > 0 && <span className="text-[15px] font-normal text-faint"> de {planned}</span>}
+            </p>
+          </div>
+        </div>
+        <div className="flex flex-col items-center gap-3 text-center sm:flex-row sm:gap-4 sm:text-left">
+          <ProgressRing value={waterRatio} size={76} stroke={7} label={`${formatMl(waterMl)} de água`}>
+            <Droplet size={20} className="text-accent" aria-hidden />
+          </ProgressRing>
+          <div className="min-w-0">
+            <p className="text-[12.5px] text-muted">Água</p>
+            <p className="num whitespace-nowrap text-[22px] font-semibold leading-tight text-ink sm:text-[26px]">
+              {formatMl(waterMl)}
+              {goal && <span className="whitespace-nowrap text-[15px] font-normal text-faint"> de {formatMl(goal)}</span>}
+            </p>
+          </div>
+        </div>
+      </div>
+      {all && <p className="mt-4 text-[13.5px] text-accent">Dia completo: todas as refeições e a meta de água. 🔥</p>}
+    </section>
+  );
+}
+
+/* ---------- Semana ---------- */
+
+const WD = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
+
+function WeekGrid({
+  week,
+  plannedCount,
+  goal,
+  selected,
+  today,
+  onSelect,
+}: {
+  week: { date: string; meals: MealLog[]; waterMl: number }[];
+  plannedCount: number;
+  goal?: number;
+  selected: string;
+  today: string;
+  onSelect: (d: string) => void;
+}) {
+  const full = week.filter((d) => plannedCount > 0 && d.meals.length >= plannedCount && (!goal || d.waterMl >= goal)).length;
+  return (
+    <section aria-labelledby="week-title">
+      <SectionTitle aside={plannedCount ? `${full} de 7 dias completos` : "Últimos 7 dias"}>
+        <span id="week-title">Sua semana</span>
+      </SectionTitle>
+      <ol className="mt-3 grid grid-cols-7 gap-1.5 sm:gap-3">
+        {week.map((d) => {
+          const dots = Math.max(plannedCount, d.meals.length);
+          const water = goal ? Math.min(d.waterMl / goal, 1) : d.waterMl ? 1 : 0;
+          const complete = plannedCount > 0 && d.meals.length >= plannedCount && (!goal || d.waterMl >= goal);
+          const wd = WD[new Date(`${d.date}T12:00:00`).getDay()];
+          return (
+            <li key={d.date}>
+              <button
+                type="button"
+                onClick={() => onSelect(d.date)}
+                aria-pressed={selected === d.date}
+                aria-label={`${formatLongDate(d.date)}: ${d.meals.length} refeições, ${d.waterMl ? formatMl(d.waterMl) : "sem água registrada"}`}
+                className={cn(
+                  "flex w-full flex-col items-center gap-2 rounded-lg border px-1 py-3 transition-colors sm:py-4",
+                  selected === d.date ? "border-accent bg-accent/8" : "border-line-soft hover:border-line",
+                  complete && selected !== d.date && "border-accent/40",
+                )}
+              >
+                <span className={cn("text-[11px] sm:text-[12px]", d.date === today ? "font-semibold text-ink" : "text-muted")}>
+                  {d.date === today ? "Hoje" : wd}
+                </span>
+                <span className="num text-[15px] font-semibold text-ink sm:text-[17px]">{Number(d.date.slice(8))}</span>
+                <span className="flex min-h-2 flex-wrap justify-center gap-[3px] px-0.5" aria-hidden>
+                  {Array.from({ length: Math.min(dots, 6) }, (_, i) => (
+                    <span key={i} className={cn("size-1.5 rounded-full sm:size-2", i < d.meals.length ? "bg-accent" : "bg-line")} />
+                  ))}
+                </span>
+                <span className="relative h-10 w-2.5 overflow-hidden rounded-full bg-surface-3 sm:h-12 sm:w-3" aria-hidden>
+                  <span
+                    className="absolute inset-x-0 bottom-0 rounded-full bg-sky-400/80 transition-[height] duration-500"
+                    style={{ height: `${water * 100}%` }}
+                  />
+                </span>
+                {complete ? (
+                  <span className="text-[11px] text-accent" aria-hidden>
+                    ✓
+                  </span>
+                ) : (
+                  <span className="text-[11px] text-transparent" aria-hidden>
+                    ·
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-faint">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="size-2 rounded-full bg-accent" aria-hidden /> refeição feita
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-1.5 rounded-full bg-sky-400/80" aria-hidden /> água do dia
+        </span>
+        <span>Toque num dia para ver os detalhes.</span>
+      </p>
     </section>
   );
 }
