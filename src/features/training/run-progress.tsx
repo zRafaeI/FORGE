@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { TrendingDown, TrendingUp } from "lucide-react";
 import type { Run } from "@/lib/domain/types";
 import { addDays, formatShortDate } from "@/lib/logic/dates";
@@ -72,7 +72,6 @@ export function RunProgress({ runs, today }: { runs: Run[]; today: string }) {
     };
   }, [runs, today, period]);
 
-  const max = Math.max(...bars.map((b) => b.value), 1);
   const diff = total.km - prev.km;
   const prevLabel = period === "semana" ? "a semana passada" : `as ${period} semanas anteriores`;
   const avgWeek = period === "semana" ? null : total.km / Number(period);
@@ -126,51 +125,123 @@ export function RunProgress({ runs, today }: { runs: Run[]; today: string }) {
           )}
         </div>
 
-        <figure className="mt-7">
-          <figcaption className="sr-only">
-            Quilômetros por {period === "semana" ? "dia" : "semana"}, de {formatShortDate(from)} a {formatShortDate(to)}
-          </figcaption>
-          <ol className="flex h-40 items-end gap-1.5 sm:gap-3" aria-label="Quilômetros por período">
-            {bars.map((b) => {
-              const h = (b.value / max) * 100;
-              return (
-                <li key={b.key} aria-label={b.detail} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
-                  {b.value > 0 && (
-                    <span className={cn("num text-[11px] sm:text-[12px]", b.current ? "font-semibold text-ink" : "text-muted")}>
-                      {km1(b.value)}
-                    </span>
-                  )}
-                  <div
-                    className={cn(
-                      "w-full max-w-10 rounded-[6px] transition-[height] duration-500 ease-[var(--ease-forge)]",
-                      b.value > 0
-                        ? cn("bg-accent", !b.current && period !== "semana" && "opacity-70")
-                        : b.future
-                          ? "border border-dashed border-line-soft"
-                          : "bg-line-soft",
-                    )}
-                    style={{ height: b.value > 0 ? `max(${h * 0.82}%, 8px)` : 6 }}
-                  />
-                </li>
-              );
-            })}
-          </ol>
-          <div className="mt-2 flex gap-1.5 sm:gap-3" aria-hidden>
-            {bars.map((b, i) => (
-              <span
-                key={b.key}
-                className={cn(
-                  "num min-w-0 flex-1 text-center text-[11px] whitespace-nowrap",
-                  b.current ? "font-semibold text-ink" : "text-faint",
-                  bars.length > 7 && i % 2 !== (bars.length - 1) % 2 && "invisible sm:visible",
-                )}
-              >
-                {b.current && period === "semana" ? "Hoje" : b.label}
-              </span>
-            ))}
-          </div>
-        </figure>
+        <LineArea bars={bars} cumulative={period === "semana"} />
+        {period === "semana" && <p className="mt-2 text-xs text-faint">A linha soma os km da semana, dia a dia.</p>}
       </div>
     </section>
+  );
+}
+
+/** Linha suave com área preenchida. Na semana, mostra o acumulado (a linha sobe a cada corrida). */
+function LineArea({ bars: input, cumulative }: { bars: Bar[]; cumulative: boolean }) {
+  let bars = input;
+  const ref = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(640);
+  const gid = useId().replace(/:/g, "");
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(260, e.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const H = 190;
+  const top = 34;
+  const bottom = 30;
+  const padX = 24;
+  // No acumulado, a linha nasce do zero antes de segunda, para "subir" já na primeira corrida.
+  if (cumulative) bars = [{ key: "start", label: "", value: 0, current: false, future: false, detail: "" }, ...bars];
+  let acc = 0;
+  const vals = bars.map((b) => (cumulative ? (acc += b.value) : b.value));
+  const max = Math.max(...vals, 1) * 1.08;
+  const step = (w - padX * 2) / Math.max(1, bars.length - 1);
+  const pts = bars.map((b, i) => ({
+    x: padX + i * step,
+    y: top + (1 - vals[i] / max) * (H - top - bottom),
+    v: vals[i],
+    b,
+  }));
+  // até onde a linha é "real" (dias que já passaram); depois disso, pontilhada
+  const lastReal = cumulative ? pts.findLastIndex((p) => !p.b.future) : pts.length - 1;
+
+  const smooth = (ps: typeof pts) => {
+    if (ps.length < 2) return ps.length ? `M${ps[0].x},${ps[0].y}` : "";
+    let d = `M${ps[0].x},${ps[0].y}`;
+    for (let i = 1; i < ps.length; i++) {
+      const p0 = ps[i - 1];
+      const p1 = ps[i];
+      const cx = (p0.x + p1.x) / 2;
+      d += ` C${cx},${p0.y} ${cx},${p1.y} ${p1.x},${p1.y}`;
+    }
+    return d;
+  };
+  const real = pts.slice(0, lastReal + 1);
+  const rest = pts.slice(lastReal);
+  const baseY = H - bottom;
+  const line = smooth(real);
+  const area = real.length ? `${line} L${real[real.length - 1].x},${baseY} L${real[0].x},${baseY} Z` : "";
+  // rótulo só onde houve corrida (ou o ponto atual)
+  const showLabel = (i: number) => pts[i].b.value > 0 && (!cumulative || i <= lastReal);
+  const thin = bars.length > 7;
+
+  return (
+    <figure ref={ref} className="mt-6">
+      <figcaption className="sr-only">{input.map((b) => b.detail).join("; ")}</figcaption>
+      <svg width={w} height={H} viewBox={`0 0 ${w} ${H}`} aria-hidden className="block overflow-visible">
+        <defs>
+          <linearGradient id={`g${gid}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="var(--color-accent)" stopOpacity="0.32" />
+            <stop offset="100%" stopColor="var(--color-accent)" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <line x1={padX} x2={w - padX} y1={baseY} y2={baseY} stroke="var(--color-line-soft)" strokeWidth="1" />
+        {area && <path d={area} fill={`url(#g${gid})`} />}
+        {rest.length > 1 && (
+          <path d={smooth(rest)} fill="none" stroke="var(--color-line)" strokeWidth="2" strokeDasharray="4 6" strokeLinecap="round" />
+        )}
+        {line && <path d={line} fill="none" stroke="var(--color-accent)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />}
+        {pts.map((p, i) => {
+          const isRun = p.b.value > 0 && (!cumulative || i <= lastReal);
+          const isNow = cumulative ? i === lastReal : p.b.current;
+          if (!isRun && !isNow) return null;
+          return (
+            <g key={p.b.key}>
+              {isNow && <circle cx={p.x} cy={p.y} r="11" fill="var(--color-accent)" opacity="0.18" />}
+              <circle cx={p.x} cy={p.y} r={isRun ? 5.5 : 4} fill="var(--color-surface)" stroke="var(--color-accent)" strokeWidth="3" />
+              {showLabel(i) && (
+                <text
+                  x={Math.min(Math.max(p.x, 20), w - 20)}
+                  y={p.y - 14}
+                  textAnchor="middle"
+                  className="num"
+                  fontSize="12"
+                  fontWeight={isNow ? 700 : 500}
+                  fill={isNow ? "var(--color-ink)" : "var(--color-muted)"}
+                >
+                  {km1(p.v)}
+                </text>
+              )}
+            </g>
+          );
+        })}
+        {pts.map((p, i) =>
+          p.b.key === "start" || (thin && i % 2 !== (pts.length - 1) % 2 && w < 520) ? null : (
+            <text
+              key={`l${p.b.key}`}
+              x={p.x}
+              y={H - 8}
+              textAnchor="middle"
+              fontSize="11"
+              fontWeight={p.b.current ? 700 : 400}
+              fill={p.b.current ? "var(--color-ink)" : "var(--color-faint)"}
+              className="num"
+            >
+              {p.b.current && cumulative ? "Hoje" : p.b.label}
+            </text>
+          ),
+        )}
+      </svg>
+    </figure>
   );
 }
