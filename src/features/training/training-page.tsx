@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { Copy, Dumbbell, Footprints, Moon, Pencil, Plus, Trash2, TrendingUp } from "lucide-react";
 import type { TrainingData } from "@/lib/domain/types";
 import { deleteTrainingEntry, restoreTrainingEntry } from "@/lib/store/actions";
@@ -16,7 +16,6 @@ import {
   paceOf,
   runRecords,
   summarizeSets,
-  timeline,
   topLoad,
   trainingWeeks,
   workoutSets,
@@ -37,8 +36,9 @@ import { RestFormDialog } from "./rest-form";
 import { WorkoutFormDialog } from "./workout-form";
 import { PlansSection, planToTemplate } from "./plans-section";
 
-type Tab = "historico" | "corridas" | "musculacao" | "forca";
-type Metric = "km" | "sessoes";
+type Mode = "musculacao" | "corrida";
+type Sub = "sessoes" | "progressao";
+const MODE_KEY = "forge:training-tab";
 type Collection = Exclude<keyof TrainingData, "plans">;
 
 const collectionOf = (e: TrainingEntry): Collection =>
@@ -54,8 +54,20 @@ function TrainingContent({ today }: { today: string }) {
   const { data, update } = useForge();
   const toast = useToast();
   const t = data.training;
-  const [tab, setTab] = useState<Tab>("historico");
-  const [metric, setMetric] = useState<Metric>("km");
+  const [mode, setModeState] = useState<Mode>(() => {
+    try {
+      return localStorage.getItem(MODE_KEY) === "corrida" ? "corrida" : "musculacao";
+    } catch {
+      return "musculacao";
+    }
+  });
+  function setMode(m: Mode) {
+    setModeState(m);
+    try {
+      localStorage.setItem(MODE_KEY, m);
+    } catch {}
+  }
+  const [sub, setSub] = useState<Sub>("sessoes");
   const [editingRun, setEditingRun] = useState<TrainingData["runs"][number] | "new" | null>(null);
   const [editingWorkout, setEditingWorkout] = useState<TrainingData["workouts"][number] | "new" | null>(null);
   const [repeating, setRepeating] = useState<TrainingData["workouts"][number] | null>(null);
@@ -64,20 +76,8 @@ function TrainingContent({ today }: { today: string }) {
 
   const weeks = useMemo(() => trainingWeeks(t, today, 8), [t, today]);
   const thisWeek = weeks[weeks.length - 1];
-  const entries = useMemo(() => timeline(t), [t]);
-  const isEmpty = entries.length === 0;
-
-  const tabsRef = useRef<HTMLDivElement>(null);
-  function openTab(next: Tab) {
-    setTab(next);
-    requestAnimationFrame(() => tabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  }
-
-  function edit(e: TrainingEntry) {
-    if (e.kind === "run") setEditingRun(e.item);
-    else if (e.kind === "workout") setEditingWorkout(e.item);
-    else setRestOpen(true);
-  }
+  const weekRange = `${formatShortDate(thisWeek.start)} a ${formatShortDate(thisWeek.end)}`;
+  const chartLabel = (w: (typeof weeks)[number]) => `${Number(w.start.slice(8))}/${Number(w.start.slice(5, 7))}`;
 
   function confirmDelete() {
     if (!deleting) return;
@@ -94,15 +94,17 @@ function TrainingContent({ today }: { today: string }) {
     <>
       <PageHeader
         title="Treinamento"
-        description="Corridas, musculação e descanso — o que você fez de verdade, semana após semana."
         actions={
           <>
-            <Button variant="primary" icon={<Plus size={16} />} onClick={() => setEditingRun("new")}>
-              Nova corrida
-            </Button>
-            <Button icon={<Plus size={16} />} onClick={() => setEditingWorkout("new")}>
-              Novo treino
-            </Button>
+            {mode === "musculacao" ? (
+              <Button variant="primary" icon={<Plus size={16} />} onClick={() => setEditingWorkout("new")}>
+                Novo treino
+              </Button>
+            ) : (
+              <Button variant="primary" icon={<Plus size={16} />} onClick={() => setEditingRun("new")}>
+                Nova corrida
+              </Button>
+            )}
             <Button variant="ghost" icon={<Moon size={16} />} onClick={() => setRestOpen(true)}>
               Descanso
             </Button>
@@ -110,106 +112,88 @@ function TrainingContent({ today }: { today: string }) {
         }
       />
 
-      <div className="mb-12">
-        <PlansSection onStart={(p) => setRepeating(planToTemplate(p, today))} />
-      </div>
+      <Segmented
+        label="Tipo de treino"
+        value={mode}
+        onChange={setMode}
+        className="mb-10 max-w-md"
+        options={[
+          {
+            value: "musculacao",
+            label: (
+              <span className="inline-flex items-center gap-2">
+                <Dumbbell size={16} aria-hidden /> Musculação
+              </span>
+            ),
+          },
+          {
+            value: "corrida",
+            label: (
+              <span className="inline-flex items-center gap-2">
+                <Footprints size={16} aria-hidden /> Corrida
+              </span>
+            ),
+          },
+        ]}
+      />
 
-      {isEmpty ? (
-        <EmptyState
-          icon={<Footprints size={18} />}
-          title="Nenhum treino registrado ainda"
-          description="Registre sua primeira corrida ou sessão de musculação. A evolução semanal, os recordes e a progressão de cargas aparecem a partir dos seus registros."
-          action={
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="primary" icon={<Plus size={15} />} onClick={() => setEditingRun("new")}>
-                Registrar corrida
-              </Button>
-              <Button size="sm" icon={<Plus size={15} />} onClick={() => setEditingWorkout("new")}>
-                Registrar musculação
-              </Button>
-            </div>
-          }
-        />
-      ) : (
+      {mode === "musculacao" ? (
         <div className="flex flex-col gap-12">
-          {/* Esta semana */}
-          <section aria-labelledby="week-title">
-            <SectionTitle aside={`${formatShortDate(thisWeek.start)} a ${formatShortDate(thisWeek.end)}`}>
-              <span id="week-title">Esta semana</span>
-            </SectionTitle>
-            <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line-soft bg-line-soft sm:grid-cols-4">
-              <WeekStat
-                label="Corrida"
-                value={formatKm(thisWeek.runKm)}
-                sub={`${thisWeek.runCount} ${thisWeek.runCount === 1 ? "saída" : "saídas"}`}
-                onOpen={() => openTab("corridas")}
-              />
-              <WeekStat
-                onOpen={() => openTab("musculacao")}
-                label="Musculação"
-                value={`${thisWeek.strengthCount} ${thisWeek.strengthCount === 1 ? "sessão" : "sessões"}`}
-                sub={thisWeek.strengthVolume ? `${formatKg(thisWeek.strengthVolume)} de volume` : "Sem carga registrada"}
-              />
-              <WeekStat label="Dias ativos" value={`${thisWeek.activeDays} de 7`} sub={thisWeek.runSec ? `${formatDuration(Math.round(thisWeek.runSec / 60))} correndo` : " "} />
-              <WeekStat label="Descanso" value={`${thisWeek.restDays} ${thisWeek.restDays === 1 ? "dia" : "dias"}`} sub="Recuperação conta" />
-            </dl>
-          </section>
+          <PlansSection onStart={(p) => setRepeating(planToTemplate(p, today))} />
 
-          {/* Evolução semanal */}
-          <section aria-labelledby="evo-title">
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-              <h2 id="evo-title" className="type-title text-[15px]">
-                Evolução nas últimas 8 semanas
-              </h2>
+          {t.workouts.length > 0 && (
+            <>
+              <section aria-labelledby="week-strength">
+                <SectionTitle aside={weekRange}>
+                  <span id="week-strength">Esta semana</span>
+                </SectionTitle>
+                <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line-soft bg-line-soft sm:grid-cols-3">
+                  <WeekStat
+                    label="Sessões"
+                    value={`${thisWeek.strengthCount} ${thisWeek.strengthCount === 1 ? "sessão" : "sessões"}`}
+                    sub="de musculação"
+                  />
+                  <WeekStat label="Volume" value={thisWeek.strengthVolume ? formatKg(thisWeek.strengthVolume) : "—"} sub={thisWeek.strengthVolume ? "séries × reps × carga" : "Sem carga registrada"} />
+                  <WeekStat label="Descanso" value={`${thisWeek.restDays} ${thisWeek.restDays === 1 ? "dia" : "dias"}`} sub="Recuperação conta" />
+                </dl>
+              </section>
+
+              <section aria-labelledby="evo-strength">
+                <h2 id="evo-strength" className="type-title mb-6 text-[15px]">
+                  Sessões nas últimas 8 semanas
+                </h2>
+                <BarChart
+                  title="Sessões de musculação por semana"
+                  format={(v) => String(Math.round(v))}
+                  data={weeks.map((w, i) => ({
+                    key: w.start,
+                    label: chartLabel(w),
+                    value: w.strengthCount,
+                    highlight: i === weeks.length - 1,
+                    detail: `Semana de ${formatShortDate(w.start)}: ${w.strengthCount} ${w.strengthCount === 1 ? "sessão" : "sessões"}${w.strengthVolume ? `, ${formatKg(w.strengthVolume)} de volume` : ""}`,
+                  }))}
+                />
+                <p className="mt-3 text-xs text-faint">Sessões de musculação em cada semana (segunda a domingo). A barra clara é a semana atual.</p>
+              </section>
+            </>
+          )}
+
+          <div>
+            {t.workouts.length > 0 && (
               <Segmented
-                label="Métrica"
-                value={metric}
-                onChange={setMetric}
-                className="w-full sm:w-64"
+                label="Ver"
+                value={sub}
+                onChange={setSub}
+                className="mb-6 max-w-sm"
                 options={[
-                  { value: "km", label: "Quilômetros" },
-                  { value: "sessoes", label: "Sessões" },
+                  { value: "sessoes", label: `Sessões (${t.workouts.length})` },
+                  { value: "progressao", label: "Progressão" },
                 ]}
               />
-            </div>
-            <BarChart
-              title={metric === "km" ? "Quilômetros corridos por semana" : "Sessões de treino por semana"}
-              format={(v) => (Math.round(v * 10) / 10).toLocaleString("pt-BR")}
-              data={weeks.map((w, i) => {
-                const value = metric === "km" ? w.runKm : w.runCount + w.strengthCount;
-                return {
-                  key: w.start,
-                  label: `${Number(w.start.slice(8))}/${Number(w.start.slice(5, 7))}`,
-                  value,
-                  highlight: i === weeks.length - 1,
-                  detail:
-                    metric === "km"
-                      ? `Semana de ${formatShortDate(w.start)}: ${formatKm(w.runKm)} em ${w.runCount} ${w.runCount === 1 ? "corrida" : "corridas"}`
-                      : `Semana de ${formatShortDate(w.start)}: ${w.runCount} corrida(s), ${w.strengthCount} musculação, ${w.restDays} descanso(s)`,
-                };
-              })}
-            />
-            <p className="mt-3 text-xs text-faint">
-              {metric === "km" ? "Distância total corrida em cada semana (segunda a domingo)." : "Corridas e sessões de musculação somadas por semana."} A barra clara é a semana atual.
-            </p>
-          </section>
-
-          <div ref={tabsRef} className="scroll-mt-20">
-            <Segmented
-              label="Seção"
-              value={tab}
-              onChange={setTab}
-              className="mb-6 max-w-xl"
-              options={[
-                { value: "historico", label: "Histórico" },
-                { value: "corridas", label: <>Corridas<span className="hidden sm:inline"> ({t.runs.length})</span></> },
-                { value: "musculacao", label: <>Musculação<span className="hidden sm:inline"> ({t.workouts.length})</span></> },
-                { value: "forca", label: "Progressão" },
-              ]}
-            />
-            {tab === "historico" && <History entries={entries} onEdit={edit} onDelete={setDeleting} />}
-            {tab === "corridas" && <Runs runs={t.runs} onNew={() => setEditingRun("new")} onEdit={(r) => setEditingRun(r)} />}
-            {tab === "musculacao" && (
+            )}
+            {sub === "progressao" && t.workouts.length > 0 ? (
+              <Progression workouts={t.workouts} onNew={() => setEditingWorkout("new")} />
+            ) : (
               <Strength
                 workouts={t.workouts}
                 onNew={() => setEditingWorkout("new")}
@@ -218,8 +202,44 @@ function TrainingContent({ today }: { today: string }) {
                 onDelete={(w) => setDeleting({ kind: "workout", date: w.date, item: w } as TrainingEntry)}
               />
             )}
-            {tab === "forca" && <Progression workouts={t.workouts} onNew={() => setEditingWorkout("new")} />}
           </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-12">
+          {t.runs.length > 0 && (
+            <>
+              <section aria-labelledby="week-run">
+                <SectionTitle aside={weekRange}>
+                  <span id="week-run">Esta semana</span>
+                </SectionTitle>
+                <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line-soft bg-line-soft sm:grid-cols-4">
+                  <WeekStat label="Distância" value={formatKm(thisWeek.runKm)} sub={`${thisWeek.runCount} ${thisWeek.runCount === 1 ? "saída" : "saídas"}`} />
+                  <WeekStat label="Tempo correndo" value={thisWeek.runSec ? formatDuration(Math.round(thisWeek.runSec / 60)) : "—"} sub="na semana" />
+                  <WeekStat label="Ritmo médio" value={thisWeek.runKm ? formatPace(thisWeek.runSec / thisWeek.runKm) : "—"} sub="média da semana" />
+                  <WeekStat label="Descanso" value={`${thisWeek.restDays} ${thisWeek.restDays === 1 ? "dia" : "dias"}`} sub="Recuperação conta" />
+                </dl>
+              </section>
+
+              <section aria-labelledby="evo-run">
+                <h2 id="evo-run" className="type-title mb-6 text-[15px]">
+                  Quilômetros nas últimas 8 semanas
+                </h2>
+                <BarChart
+                  title="Quilômetros corridos por semana"
+                  format={(v) => (Math.round(v * 10) / 10).toLocaleString("pt-BR")}
+                  data={weeks.map((w, i) => ({
+                    key: w.start,
+                    label: chartLabel(w),
+                    value: w.runKm,
+                    highlight: i === weeks.length - 1,
+                    detail: `Semana de ${formatShortDate(w.start)}: ${formatKm(w.runKm)} em ${w.runCount} ${w.runCount === 1 ? "corrida" : "corridas"}`,
+                  }))}
+                />
+                <p className="mt-3 text-xs text-faint">Distância total corrida em cada semana (segunda a domingo). A barra clara é a semana atual.</p>
+              </section>
+            </>
+          )}
+          <Runs runs={t.runs} onNew={() => setEditingRun("new")} onEdit={(r) => setEditingRun(r)} />
         </div>
       )}
 
@@ -281,104 +301,7 @@ function WeekStat({ label, value, sub, onOpen }: { label: string; value: string;
   );
 }
 
-/* ---------- Histórico ---------- */
-
-function History({
-  entries,
-  onEdit,
-  onDelete,
-}: {
-  entries: TrainingEntry[];
-  onEdit: (e: TrainingEntry) => void;
-  onDelete: (e: TrainingEntry) => void;
-}) {
-  const [limit, setLimit] = useState(20);
-  const shown = entries.slice(0, limit);
-  const groups: { date: string; items: TrainingEntry[] }[] = [];
-  for (const e of shown) {
-    const g = groups[groups.length - 1];
-    if (g && g.date === e.date) g.items.push(e);
-    else groups.push({ date: e.date, items: [e] });
-  }
-  return (
-    <section aria-label="Histórico de treinos">
-      <ol>
-        {groups.map((g) => (
-          <li key={g.date} className="grid gap-2 border-b border-line-soft py-4 sm:grid-cols-[180px_1fr] sm:gap-6">
-            <p className="pt-0.5 text-sm text-muted">{formatLongDate(g.date)}</p>
-            <ul className="flex flex-col gap-3">
-              {g.items.map((e) => (
-                <li key={e.item.id} className="flex items-start gap-3">
-                  <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-accent">
-                    {e.kind === "run" ? <Footprints size={15} /> : e.kind === "workout" ? <Dumbbell size={15} /> : <Moon size={14} />}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <EntrySummary entry={e} />
-                  </div>
-                  <Menu
-                    label="Ações do registro"
-                    items={[
-                      ...(e.kind !== "rest" ? [{ label: "Editar", icon: <Pencil size={14} />, onSelect: () => onEdit(e) }] : []),
-                      { label: "Excluir", icon: <Trash2 size={14} />, onSelect: () => onDelete(e), danger: true },
-                    ]}
-                  />
-                </li>
-              ))}
-            </ul>
-          </li>
-        ))}
-      </ol>
-      {entries.length > limit && (
-        <Button variant="ghost" size="sm" className="mt-4" onClick={() => setLimit((l) => l + 20)}>
-          Mostrar mais registros
-        </Button>
-      )}
-    </section>
-  );
-}
-
-function EntrySummary({ entry }: { entry: TrainingEntry }) {
-  if (entry.kind === "run") {
-    const r = entry.item;
-    return (
-      <>
-        <p className="text-[15px]">Corrida de {formatKm(r.distanceKm)}</p>
-        <p className="num mt-0.5 flex flex-wrap gap-x-3 text-xs text-faint">
-          <span>{formatClock(r.durationSec)}</span>
-          <span>{formatPace(paceOf(r))}</span>
-          {r.effort && <span>Esforço {EFFORT_LABEL[r.effort].toLowerCase()}</span>}
-        </p>
-        {r.notes && <p className="mt-1.5 text-sm text-muted">{r.notes}</p>}
-      </>
-    );
-  }
-  if (entry.kind === "workout") {
-    const w = entry.item;
-    const vol = workoutVolume(w);
-    return (
-      <>
-        <p className="text-[15px]">{w.title}</p>
-        <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-faint">
-          <span>
-            {w.exercises.length} exercício{w.exercises.length > 1 ? "s" : ""}, {workoutSets(w)} séries
-          </span>
-          {vol > 0 && <span className="num">{formatKg(vol)} de volume</span>}
-          {w.durationMin && <span>{formatDuration(w.durationMin)}</span>}
-        </p>
-        <p className="mt-1.5 text-sm text-muted">{w.exercises.map((e) => e.name).join(", ")}</p>
-        {w.notes && <p className="mt-1 text-sm text-muted">{w.notes}</p>}
-      </>
-    );
-  }
-  return (
-    <>
-      <p className="text-[15px]">Descanso</p>
-      {entry.item.note && <p className="mt-0.5 text-sm text-muted">{entry.item.note}</p>}
-    </>
-  );
-}
-
-/* ---------- Corridas ---------- */
+/* ---------- Corrida ---------- */
 
 function Runs({
   runs,
@@ -501,9 +424,6 @@ function Strength({
           <WeekStat label="No mês" value={String(thisMonth.length)} sub={`${formatKg(thisMonth.reduce((t, w) => t + workoutVolume(w), 0))} de volume`} />
           <WeekStat label="Exercícios" value={String(exercisesCount)} sub="diferentes" />
         </dl>
-        <Button variant="primary" icon={<Plus size={16} />} onClick={onNew}>
-          Registrar treino
-        </Button>
       </div>
 
       <ol className="flex flex-col gap-4">
