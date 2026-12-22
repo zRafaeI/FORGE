@@ -85,6 +85,8 @@ export const runInputSchema = z.object({
     .max(48 * 3600, "Duração acima de 48 horas — confira o valor."),
   effort: z.number().int().min(1).max(5).optional(),
   notes: optionalNote,
+  path: z.string().max(200_000).optional(),
+  splits: z.array(z.number().int().min(1).max(36_000)).max(400).optional(),
 });
 export type RunInput = z.infer<typeof runInputSchema>;
 

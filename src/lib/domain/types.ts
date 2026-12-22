@@ -97,6 +97,10 @@ export interface Run {
   durationSec: number;
   effort?: Effort;
   notes?: string;
+  /** Percurso gravado pelo GPS, compactado (polyline, 5 casas). */
+  path?: string;
+  /** Tempo (s) de cada km completo, quando a corrida foi gravada pelo GPS. */
+  splits?: number[];
   createdAt: string;
 }
 

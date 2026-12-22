@@ -1,5 +1,6 @@
 import type { Run, StrengthWorkout, TrainingData } from "@/lib/domain/types";
 import { formatLongDate } from "@/lib/logic/dates";
+import { decodePath, projectPath } from "@/lib/logic/geo";
 import { formatClock, formatPace, paceOf, runRecords, topLoad, trainingWeeks, workoutSets, workoutVolume } from "@/lib/logic/training";
 
 /** Imagem da corrida no formato do Stories (1080 × 1920). */
@@ -16,12 +17,14 @@ export interface RunCardInfo {
   /** Destaque quando a corrida bate um recorde. */
   badge?: string;
   week?: string;
+  /** Percurso real (GPS), quando a corrida foi gravada pelo FORGE. */
+  path?: string;
 }
 
 const num = (v: number, d = 2) => v.toLocaleString("pt-BR", { minimumFractionDigits: 0, maximumFractionDigits: d });
 
 /** Junta o que vai no cartão: data, números, recorde e a semana. */
-export function runCardInfo(run: Pick<Run, "date" | "distanceKm" | "durationSec">, training: TrainingData): RunCardInfo {
+export function runCardInfo(run: Pick<Run, "date" | "distanceKm" | "durationSec" | "path">, training: TrainingData): RunCardInfo {
   const others = training.runs.filter((r) => !(r.date === run.date && r.distanceKm === run.distanceKm && r.durationSec === run.durationSec));
   let badge: string | undefined;
   if (others.length) {
@@ -39,6 +42,7 @@ export function runCardInfo(run: Pick<Run, "date" | "distanceKm" | "durationSec"
     pace: formatPace(paceOf(run as Run)).replace(/\s*\/km$/, ""),
     badge,
     week,
+    path: run.path,
   };
 }
 
@@ -91,6 +95,46 @@ function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, s: number
   ctx.fill();
   roundRect(ctx, 9.5, 9, 13, 6.5, 1.6);
   ctx.fillStyle = C.ink;
+  ctx.fill();
+  ctx.restore();
+}
+
+/** O trajeto de verdade (GPS), encaixado na faixa do cartão. */
+function drawRealRoute(ctx: CanvasRenderingContext2D, pts: { lat: number; lng: number }[], transparent: boolean) {
+  const box = { x: 110, y: 1245, w: CARD_W - 220, h: 225 };
+  const q = projectPath(pts, box.w, box.h, 14).map((p) => ({ x: p.x + box.x, y: p.y + box.y }));
+  ctx.save();
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  const path = () => {
+    ctx.beginPath();
+    q.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+  };
+  path();
+  ctx.strokeStyle = "rgba(12,213,111,0.2)";
+  ctx.lineWidth = 30;
+  ctx.stroke();
+  path();
+  ctx.strokeStyle = C.accent;
+  ctx.lineWidth = 9;
+  if (transparent) {
+    ctx.shadowColor = "rgba(0,0,0,0.45)";
+    ctx.shadowBlur = 18;
+  }
+  ctx.stroke();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = C.ink;
+  ctx.beginPath();
+  ctx.arc(q[0].x, q[0].y, 13, 0, Math.PI * 2);
+  ctx.fill();
+  const e = q[q.length - 1];
+  ctx.fillStyle = C.accent;
+  ctx.beginPath();
+  ctx.arc(e.x, e.y, 20, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = C.bg;
+  ctx.beginPath();
+  ctx.arc(e.x, e.y, 8, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
@@ -302,7 +346,8 @@ export async function drawRunCard(canvas: HTMLCanvasElement, info: RunCardInfo, 
 
   // percurso
   shadow(false);
-  drawRoute(ctx, seed, transparent);
+  if (info.path && decodePath(info.path).length > 1) drawRealRoute(ctx, decodePath(info.path), transparent);
+  else drawRoute(ctx, seed, transparent);
   shadow(true);
 
   // recorde e semana

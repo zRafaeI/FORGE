@@ -19,12 +19,15 @@ export function RunFormDialog({
   run,
   today,
   onShare,
+  prefill,
 }: {
   open: boolean;
   onClose: () => void;
   run?: Run;
   today: string;
-  onShare?: (r: Pick<Run, "date" | "distanceKm" | "durationSec">) => void;
+  /** Corrida gravada pelo GPS: chega com distância, tempo e percurso. */
+  prefill?: Pick<Run, "date" | "distanceKm" | "durationSec" | "path" | "splits">;
+  onShare?: (r: Pick<Run, "date" | "distanceKm" | "durationSec" | "path">) => void;
 }) {
   const { update } = useForge();
   const toast = useToast();
@@ -39,17 +42,18 @@ export function RunFormDialog({
 
   useEffect(() => {
     if (!open) return;
-    setDate(run?.date ?? today);
-    setDistance(decimalToInput(run?.distanceKm));
-    const t = run?.durationSec ?? 0;
-    setHh(run && t >= 3600 ? String(Math.floor(t / 3600)) : "");
-    setMm(run ? String(Math.floor((t % 3600) / 60)) : "");
-    setSs(run && t % 60 ? String(t % 60).padStart(2, "0") : "");
+    const src = run ?? prefill;
+    setDate(src?.date ?? today);
+    setDistance(decimalToInput(src?.distanceKm));
+    const t = src?.durationSec ?? 0;
+    setHh(src && t >= 3600 ? String(Math.floor(t / 3600)) : "");
+    setMm(src ? String(Math.floor((t % 3600) / 60)) : "");
+    setSs(src && t % 60 ? String(t % 60).padStart(2, "0") : "");
     setEffort(run?.effort);
     setNotes(run?.notes ?? "");
     setErrors({});
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, run?.id]);
+  }, [open, run?.id, prefill?.path]);
 
   const km = parseDecimal(distance);
   const anyTime = !!(hh.trim() || mm.trim() || ss.trim());
@@ -77,7 +81,7 @@ export function RunFormDialog({
       update((d) => updateRun(d, run.id, r.data));
       toast({ message: "Corrida atualizada." });
     } else {
-      const saved = r.data;
+      const saved = prefill?.path ? { ...r.data, path: prefill.path, splits: prefill.splits } : r.data;
       update((d) => addRun(d, saved));
       toast({
         message: "Corrida registrada. 🔥",
@@ -91,7 +95,7 @@ export function RunFormDialog({
     <Dialog
       open={open}
       onClose={onClose}
-      title={run ? "Editar corrida" : "Registrar corrida"}
+      title={run ? "Editar corrida" : prefill?.path ? "Salvar corrida" : "Registrar corrida"}
       description="Distância e tempo da corrida, como aparecem no relógio. O ritmo médio sai sozinho."
       footer={
         <>

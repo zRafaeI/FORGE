@@ -166,7 +166,10 @@ export function addRun(data: ForgeData, input: RunInput, now = new Date()): Forg
 export function updateRun(data: ForgeData, id: string, input: RunInput): ForgeData {
   return withTraining(data, (t) => ({
     ...t,
-    runs: t.runs.map((r) => (r.id === id ? ({ id, createdAt: r.createdAt, ...input } as Run) : r)),
+    // Editar pelo formulário não apaga o percurso gravado pelo GPS.
+    runs: t.runs.map((r) =>
+      r.id === id ? ({ id, createdAt: r.createdAt, path: r.path, splits: r.splits, ...input } as Run) : r,
+    ),
   }));
 }
 

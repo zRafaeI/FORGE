@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Copy, Dumbbell, Footprints, Lock, Medal, Moon, Pencil, Plus, Share2, Trash2, TrendingUp, Trophy, Zap } from "lucide-react";
+import { Copy, Dumbbell, Footprints, Lock, Medal, Moon, Pencil, Plus, Share2, Trash2, TrendingUp, Trophy, Zap, MapPin, Navigation } from "lucide-react";
 import type { TrainingData } from "@/lib/domain/types";
 import { deleteTrainingEntry, restoreTrainingEntry } from "@/lib/store/actions";
 import { useForge } from "@/lib/store/forge-store";
@@ -32,6 +32,8 @@ import { Menu } from "@/components/ui/menu";
 import { cn } from "@/components/ui/cn";
 import { EFFORT_LABEL } from "./effort";
 import { RunFormDialog } from "./run-form";
+import { RunLive, type LiveRunResult } from "./run-live";
+import { RunDetailDialog } from "./run-detail";
 import { useShortcut } from "@/lib/use-shortcut";
 import { RunShareDialog, WorkoutShareDialog, type ShareableRun } from "./run-share";
 import { RunProgress } from "./run-progress";
@@ -76,6 +78,9 @@ function TrainingContent({ today }: { today: string }) {
   const [editingWorkout, setEditingWorkout] = useState<TrainingData["workouts"][number] | "new" | null>(null);
   const [repeating, setRepeating] = useState<TrainingData["workouts"][number] | null>(null);
   const [restOpen, setRestOpen] = useState(false);
+  const [live, setLive] = useState(false);
+  const [gpsRun, setGpsRun] = useState<LiveRunResult | null>(null);
+  const [detail, setDetail] = useState<TrainingData["runs"][number] | null>(null);
   useShortcut("corrida", () => {
     setMode("corrida");
     setEditingRun("new");
@@ -111,9 +116,14 @@ function TrainingContent({ today }: { today: string }) {
                 Novo treino
               </Button>
             ) : (
-              <Button variant="primary" icon={<Plus size={16} />} onClick={() => setEditingRun("new")}>
-                Nova corrida
-              </Button>
+              <>
+                <Button variant="primary" icon={<Navigation size={16} />} onClick={() => setLive(true)}>
+                  Iniciar corrida
+                </Button>
+                <Button icon={<Plus size={16} />} onClick={() => setEditingRun("new")}>
+                  Registrar
+                </Button>
+              </>
             )}
             <Button variant="ghost" icon={<Moon size={16} />} onClick={() => setRestOpen(true)}>
               Descanso
@@ -192,7 +202,7 @@ function TrainingContent({ today }: { today: string }) {
               <RunProgress runs={t.runs} restDays={t.restDays.map((d) => d.date)} today={today} />
             </>
           )}
-          <Runs runs={t.runs} onNew={() => setEditingRun("new")} onEdit={(r) => setEditingRun(r)} onShare={(r) => setSharing(r)} />
+          <Runs runs={t.runs} onNew={() => setLive(true)} onEdit={(r) => setEditingRun(r)} onShare={(r) => setSharing(r)} onOpen={(r) => setDetail(r)} />
         </div>
       )}
 
@@ -201,9 +211,35 @@ function TrainingContent({ today }: { today: string }) {
       <RunFormDialog
         onShare={(r) => setSharing(r)}
         open={editingRun !== null}
-        onClose={() => setEditingRun(null)}
+        onClose={() => {
+          setEditingRun(null);
+          setGpsRun(null);
+        }}
         run={editingRun && editingRun !== "new" ? editingRun : undefined}
+        prefill={editingRun === "new" && gpsRun ? gpsRun : undefined}
         today={today}
+      />
+      <RunLive
+        open={live}
+        onClose={() => setLive(false)}
+        onFinish={(res) => {
+          setLive(false);
+          setMode("corrida");
+          setGpsRun(res);
+          setEditingRun("new");
+        }}
+      />
+      <RunDetailDialog
+        run={detail}
+        onClose={() => setDetail(null)}
+        onEdit={(r) => {
+          setDetail(null);
+          setEditingRun(r);
+        }}
+        onShare={(r) => {
+          setDetail(null);
+          setSharing(r);
+        }}
       />
       <WorkoutFormDialog
         open={editingWorkout !== null || repeating !== null}
@@ -235,11 +271,13 @@ function Runs({
   onNew,
   onEdit,
   onShare,
+  onOpen,
 }: {
   runs: TrainingData["runs"];
   onNew: () => void;
   onEdit: (r: TrainingData["runs"][number]) => void;
   onShare: (r: TrainingData["runs"][number]) => void;
+  onOpen: (r: TrainingData["runs"][number]) => void;
 }) {
   const rec = runRecords(runs);
   if (!rec)
@@ -250,7 +288,7 @@ function Runs({
         description="Ao registrar corridas, você verá aqui sua maior distância, seu melhor ritmo e o histórico completo."
         action={
           <Button size="sm" variant="primary" icon={<Plus size={15} />} onClick={onNew}>
-            Registrar corrida
+            Iniciar corrida
           </Button>
         }
       />
@@ -302,9 +340,14 @@ function Runs({
                   <span className="num text-[18px] font-semibold leading-none text-ink">{Number(r.date.slice(8))}</span>
                   <span className="mt-1 text-[10.5px] text-muted">{MONTH_SHORT[Number(r.date.slice(5, 7)) - 1]}</span>
                 </div>
-                <div className="min-w-0 flex-1">
+                <button type="button" onClick={() => onOpen(r)} className="min-w-0 flex-1 text-left" aria-label={`Ver corrida de ${formatShortDate(r.date)}`}>
                   <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
                     <span className="num text-[18px] font-semibold text-ink">{formatKm(r.distanceKm)}</span>
+                    {r.path && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11px] font-medium text-muted">
+                        <MapPin size={11} aria-hidden /> trajeto
+                      </span>
+                    )}
                     {badge && (
                       <span className="inline-flex items-center gap-1 rounded-full bg-accent/12 px-2 py-0.5 text-[11px] font-medium text-accent">
                         <Trophy size={11} aria-hidden /> {badge}
@@ -325,7 +368,7 @@ function Runs({
                       </span>
                     )}
                   </p>
-                </div>
+                </button>
                 <div className="flex shrink-0 items-center">
                   <button
                     type="button"

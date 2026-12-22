@@ -11,7 +11,7 @@ import { Segmented } from "@/components/ui/form";
 import { useToast } from "@/components/ui/feedback";
 import { canvasToFile, drawRunCard, drawWorkoutCard, runCardInfo, workoutCardInfo, type CardStyle } from "./run-card";
 
-export type ShareableRun = Pick<Run, "date" | "distanceKm" | "durationSec">;
+export type ShareableRun = Pick<Run, "date" | "distanceKm" | "durationSec" | "path">;
 
 /** Gera a imagem da corrida para postar no Stories. */
 export function RunShareDialog({ run, onClose }: { run: ShareableRun | null; onClose: () => void }) {
