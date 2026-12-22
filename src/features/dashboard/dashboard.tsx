@@ -8,7 +8,9 @@ import { BookOpen, CalendarPlus, ChevronRight, Dumbbell, Flame, HandHeart, Plus,
 import type { CategoryId } from "@/lib/domain/types";
 import { useForge } from "@/lib/store/forge-store";
 import { useNow } from "@/lib/store/use-clock";
-import { formatLongDate, greetingFor, nowMinutes, timeToMinutes, toDateKey, weekday, WEEKDAY_INITIAL } from "@/lib/logic/dates";
+import { formatLongDate, greetingFor, lastNDays, nowMinutes, timeToMinutes, toDateKey, weekday } from "@/lib/logic/dates";
+
+const WEEKDAY_NAME = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"];
 import { reflectionFor } from "@/lib/logic/reflections";
 import { formatKm, trainingWeeks, weekStart } from "@/lib/logic/training";
 import { formatHours, minutesIn } from "@/lib/logic/study";
@@ -24,7 +26,8 @@ import { SectionTitle } from "@/components/layout/page-header";
 import { cn } from "@/components/ui/cn";
 import { ItemRow } from "@/features/shared/item-row";
 import { useItemActions } from "@/features/shared/use-item-actions";
-import { DaySummary } from "./day-summary";
+import { DaySummary, dayRings, dayScore } from "./day-summary";
+import { WeekBars } from "./week-bars";
 import { NowCard } from "./now-card";
 import { TimelineItem } from "@/features/routine/routine-page";
 import { closedStreak } from "@/lib/logic/countdown";
@@ -54,6 +57,19 @@ function DashboardContent({ now }: { now: Date }) {
   const week = useMemo(() => progressRange(data, today, 7), [data, today]);
   const weekAgg = aggregate(week);
   const streak = closedStreak(data.rituals, today);
+  const weekScores = useMemo(
+    () =>
+      lastNDays(today, 7).map((d) => ({
+        date: d,
+        score: dayScore(dayRings(data, d, itemsForDay(data, d, index).filter((i) => i.kind === "activity"))),
+        closed: !!data.rituals?.[d]?.closedAt,
+      })),
+    [data, today, index],
+  );
+  const scored = weekScores.filter((d) => d.score !== null);
+  const weekAvg = scored.length ? scored.reduce((t, d) => t + d.score!, 0) / scored.length : null;
+  const best = scored.reduce<(typeof weekScores)[number] | null>((m, d) => (!m || d.score! > m.score! ? d : m), null);
+  const bestDay = best ? (best.date === today ? "hoje" : WEEKDAY_NAME[weekday(best.date)]) : "";
   const challenge = currentChallenge(data, today);
   const hasChallenge = !!challenge && phaseOf(challenge, today) !== "ended";
   const afterNow = activities.find((i) => i.time && timeToMinutes(i.time) >= nowMin);
@@ -139,21 +155,22 @@ function DashboardContent({ now }: { now: Date }) {
             )}
           </ol>
         ) : (
-          <EmptyState
-            className="mt-3"
-            icon={<CalendarPlus size={18} />}
-            title={data.activities.length ? "Nada agendado para hoje" : "Sua rotina começa aqui"}
-            description={
-              data.activities.length
-                ? "Nenhuma atividade da rotina cai neste dia. Adicione algo pontual ou aproveite o espaço livre."
-                : "Crie as atividades que estruturam seu dia: treino, estudo, trabalho, refeições."
-            }
-            action={
-              <Button size="sm" variant="primary" icon={<Plus size={15} />} onClick={actions.newActivity}>
-                Criar atividade
-              </Button>
-            }
-          />
+          <div className="surface flex flex-wrap items-center justify-between gap-3 rounded-lg px-5 py-4">
+            <div className="flex items-center gap-3">
+              <span className="flex size-9 items-center justify-center rounded-full bg-accent/12 text-accent" aria-hidden>
+                <CalendarPlus size={17} />
+              </span>
+              <div>
+                <p className="text-[15px] text-ink">{data.activities.length ? "Nada agendado para hoje" : "Monte sua rotina"}</p>
+                <p className="text-[12.5px] text-muted">
+                  {data.activities.length ? "Aproveite o espaço livre ou adicione algo pontual." : "Treino, trabalho, refeições: seu dia aparece aqui com o horário."}
+                </p>
+              </div>
+            </div>
+            <Button size="sm" variant="primary" icon={<Plus size={15} />} onClick={actions.newActivity}>
+              Criar atividade
+            </Button>
+          </div>
         )}
           {/* Hábitos: a seção saiu do app. Só quem já tinha hábitos continua vendo os de hoje, para não ficar nada pendente escondido. */}
           {habits.length > 0 && (
@@ -199,7 +216,7 @@ function DashboardContent({ now }: { now: Date }) {
                 Sua semana
               </h2>
               <p className="mt-1 text-[13px] text-muted">
-                {weekAgg.counted ? `${weekAgg.done} de ${weekAgg.counted} compromissos cumpridos` : "A constância aparece conforme você registra seus dias."}
+                {weekAvg === null ? "A constância aparece conforme você registra seus dias." : `Média da semana: ${Math.round(weekAvg * 100)}% · melhor dia: ${bestDay}`}
               </p>
             </div>
             <div className="text-right">
@@ -210,32 +227,8 @@ function DashboardContent({ now }: { now: Date }) {
               <p className="mt-1 text-[11.5px] text-faint">{streak === 1 ? "dia fechado seguido" : "dias fechados seguidos"}</p>
             </div>
           </div>
-          <div className="mt-5 flex h-20 items-end gap-2" role="list">
-            {week.map((d) => {
-              const isToday = d.date === today;
-              const h = d.ratio === null ? 0 : Math.max(d.ratio, 0.04);
-              const wd = WEEKDAY_INITIAL[weekday(d.date)];
-              const closed = !!data.rituals?.[d.date]?.closedAt;
-              return (
-                <div
-                  key={d.date}
-                  role="listitem"
-                  aria-label={`${formatLongDate(d.date)}: ${d.ratio === null ? "nada previsto" : `${d.done} de ${d.counted}`}${closed ? ", dia fechado" : ""}`}
-                  className="flex h-full flex-1 flex-col items-center justify-end gap-1.5"
-                >
-                  <div className="relative w-full flex-1 overflow-hidden rounded-[6px] bg-surface-2">
-                    <div
-                      className={cn("absolute inset-x-0 bottom-0 rounded-[6px] transition-[height] duration-500", isToday ? "bg-accent" : "bg-accent/55")}
-                      style={{ height: `${h * 100}%` }}
-                    />
-                  </div>
-                  <span className={cn("text-[11px]", isToday ? "font-semibold text-ink" : "text-faint")}>{wd}</span>
-                  <span className={cn("size-1.5 rounded-full", closed ? "bg-accent" : "bg-transparent")} aria-hidden />
-                </div>
-              );
-            })}
-          </div>
-          <p className="mt-3 text-[11.5px] text-faint">Barra: quanto da rotina foi cumprido. Ponto: dia fechado no FORGE.</p>
+          <WeekBars days={weekScores} today={today} />
+          <p className="mt-3 text-[11.5px] text-faint">Barra: nota do dia (rotina, treino, refeições e água). Ponto: dia fechado no FORGE.</p>
         </section>
         <ChallengeCard data={data} today={today} />
       </div>

@@ -273,3 +273,27 @@ html[data-theme$="-light"] .danger-text {
   background-size: 24px 24px;
   background-position: 0 0, 12px 12px;
 }
+
+/* Dashboard animado */
+.day-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(20rem 12rem at 8% 10%, color-mix(in oklab, var(--color-accent) 12%, transparent), transparent 70%),
+    radial-gradient(18rem 10rem at 100% 100%, color-mix(in oklab, #38b6f0 8%, transparent), transparent 70%);
+}
+.week-bar {
+  background: linear-gradient(to top, color-mix(in oklab, var(--color-accent) 55%, transparent), color-mix(in oklab, var(--color-accent) 80%, transparent));
+}
+.week-bar-today {
+  background: linear-gradient(to top, var(--color-accent-deep), var(--color-accent));
+  box-shadow: 0 0 14px color-mix(in oklab, var(--color-accent) 35%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .day-card *,
+  .week-bar {
+    transition: none !important;
+  }
+}
