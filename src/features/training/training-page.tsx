@@ -33,6 +33,7 @@ import { cn } from "@/components/ui/cn";
 import { EFFORT_LABEL } from "./effort";
 import { RunFormDialog } from "./run-form";
 import { RunShareDialog, type ShareableRun } from "./run-share";
+import { RunProgress } from "./run-progress";
 import { RestFormDialog } from "./rest-form";
 import { WorkoutFormDialog } from "./workout-form";
 import { PlansSection, planToTemplate } from "./plans-section";
@@ -222,23 +223,7 @@ function TrainingContent({ today }: { today: string }) {
                 </dl>
               </section>
 
-              <section aria-labelledby="evo-run">
-                <h2 id="evo-run" className="type-title mb-6 text-[15px]">
-                  Quilômetros nas últimas 8 semanas
-                </h2>
-                <BarChart
-                  title="Quilômetros corridos por semana"
-                  format={(v) => (Math.round(v * 10) / 10).toLocaleString("pt-BR")}
-                  data={weeks.map((w, i) => ({
-                    key: w.start,
-                    label: chartLabel(w),
-                    value: w.runKm,
-                    highlight: i === weeks.length - 1,
-                    detail: `Semana de ${formatShortDate(w.start)}: ${formatKm(w.runKm)} em ${w.runCount} ${w.runCount === 1 ? "corrida" : "corridas"}`,
-                  }))}
-                />
-                <p className="mt-3 text-xs text-faint">Distância total corrida em cada semana (segunda a domingo). A barra clara é a semana atual.</p>
-              </section>
+              <RunProgress runs={t.runs} today={today} />
             </>
           )}
           <Runs runs={t.runs} onNew={() => setEditingRun("new")} onEdit={(r) => setEditingRun(r)} onShare={(r) => setSharing(r)} />
