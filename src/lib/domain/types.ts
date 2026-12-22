@@ -399,6 +399,10 @@ export interface DailyReminder {
   time: TimeOfDay;
   /** Último dia fechado no ritual da noite. O lembrete não toca num dia já fechado. */
   closedOn?: DateKey;
+  /** Promessa da manhã: feita ao fechar o dia, toca no horário escolhido do dia seguinte. */
+  promise?: { on: DateKey; time: TimeOfDay; text: string };
+  /** Resumo da semana corrente, para o lembrete de domingo (o servidor só enxerga este objeto). */
+  week?: { start: DateKey; km: number; workouts: number; closed: number };
 }
 
 /** Item da missão do dia: um compromisso da agenda (activityId) ou algo escrito na hora. */

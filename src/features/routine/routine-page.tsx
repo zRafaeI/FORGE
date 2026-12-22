@@ -1,7 +1,8 @@
 "use client";
 
+import { RoutineBuilderDialog } from "./routine-builder";
 import { useMemo, useState } from "react";
-import { CalendarPlus, ChevronLeft, ChevronRight, Moon, Pencil, Plus, RotateCcw, Trash2 } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ChevronRight, Moon, Pencil, Plus, RotateCcw, Trash2, Wand2 } from "lucide-react";
 import type { CategoryId } from "@/lib/domain/types";
 import { CATEGORY_IDS } from "@/lib/domain/types";
 import { CATEGORIES, PRIORITY_LABEL, PRIORITY_WEIGHT } from "@/lib/domain/categories";
@@ -37,15 +38,21 @@ function RoutineContent({ today }: { today: string }) {
   const { data } = useForge();
   const actions = useItemActions(today);
   const [tab, setTab] = useState<Tab>("dia");
+  const [builder, setBuilder] = useState(false);
 
   return (
     <>
       <PageHeader
         title="Minha rotina"
         actions={
-          <Button variant="primary" icon={<Plus size={16} />} onClick={actions.newActivity}>
-            Nova atividade
-          </Button>
+          <>
+            <Button variant="primary" icon={<Plus size={16} />} onClick={actions.newActivity}>
+              Nova atividade
+            </Button>
+            <Button icon={<Wand2 size={16} />} onClick={() => setBuilder(true)}>
+              Montar rotina
+            </Button>
+          </>
         }
       />
       <nav aria-label="Visualização" className="-mt-2 mb-8 inline-flex rounded-full border border-line-soft bg-surface p-1">
@@ -70,6 +77,7 @@ function RoutineContent({ today }: { today: string }) {
       {tab === "dia" && <DayView today={today} actions={actions} />}
       {tab === "todas" && <AllView actions={actions} />}
       {tab === "historico" && <HistoryView today={today} />}
+      <RoutineBuilderDialog open={builder} onClose={() => setBuilder(false)} />
       {actions.dialogs}
     </>
   );

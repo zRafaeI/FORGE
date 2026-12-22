@@ -2,7 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import * as webpush from "web-push";
 import { waterPushFor, type PushNutrition } from "@/lib/logic/water-push";
 import { challengePushFor, type ChallengePushJob } from "@/lib/logic/challenge-push";
-import { dailyPushFor, type DailyPushJob } from "@/lib/logic/daily-push";
+import { dailyPushFor, promisePushFor, type DailyPushJob } from "@/lib/logic/daily-push";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -201,9 +201,12 @@ async function notifyDaily(
   const reminded: { userId: string; day: string }[] = [];
   await Promise.all(
     (data as DailyPushJob[]).map(async (job) => {
-      const decision = dailyPushFor(job, now);
+      // A promessa da manhã não conta como o lembrete do dia: a noite continua livre para lembrar.
+      const promise = promisePushFor(job, now);
+      const decision = promise.due ? promise : dailyPushFor(job, now);
       if (!decision.due) return;
-      const payload = JSON.stringify({ title: decision.title, body: decision.body, tag: "forge-daily", url: "/", kind: "daily" });
+      const tag = decision.kind === "promise" ? "forge-promise" : "forge-daily";
+      const payload = JSON.stringify({ title: decision.title, body: decision.body, tag, url: "/", kind: decision.kind });
       let ok = false;
       await Promise.all(
         (job.subscriptions ?? []).map(async (s) => {
@@ -212,7 +215,7 @@ async function notifyDaily(
               vapidDetails: vapid,
               TTL: 2 * 60 * 60,
               urgency: "normal",
-              topic: "forge-daily",
+              topic: tag,
             });
             ok = true;
           } catch (err) {
@@ -220,7 +223,7 @@ async function notifyDaily(
           }
         }),
       );
-      if (ok) reminded.push({ userId: job.userId, day: decision.day });
+      if (ok && decision.kind === "daily") reminded.push({ userId: job.userId, day: decision.day });
     }),
   );
   if (reminded.length) await db.rpc("forge_daily_push_done", { p_secret: secret, p_items: reminded });

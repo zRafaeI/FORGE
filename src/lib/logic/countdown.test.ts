@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { closedStreak, countdownState } from "./countdown";
+import { bestStreak, closedStreak, countdownState, streakGoal } from "./countdown";
 
 const closed = (...dates: string[]) => Object.fromEntries(dates.map((d) => [d, { missions: [], closedAt: `${d}T22:00:00.000Z` }]));
 
@@ -42,5 +42,17 @@ describe("closedStreak", () => {
     expect(closedStreak(r, "2026-12-22")).toBe(3);
     expect(closedStreak({ ...r, ...closed("2026-12-22") }, "2026-12-22")).toBe(4);
     expect(closedStreak(closed("2026-12-19"), "2026-12-22")).toBe(0);
+  });
+});
+
+describe("bestStreak e streakGoal", () => {
+  it("acha a maior sequência", () => {
+    expect(bestStreak(closed("2026-12-01", "2026-12-02", "2026-12-03", "2026-12-10", "2026-12-11"))).toBe(3);
+    expect(bestStreak({})).toBe(0);
+  });
+  it("metas", () => {
+    expect(streakGoal(0)).toEqual({ prev: 0, next: 3 });
+    expect(streakGoal(7)).toEqual({ prev: 7, next: 14 });
+    expect(streakGoal(400)).toEqual({ prev: 365, next: 500 });
   });
 });

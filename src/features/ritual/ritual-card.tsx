@@ -321,20 +321,30 @@ export function CloseDayDialog({
   onToggle,
   initial,
   onSave,
+  defaultTime,
+  remindersOn,
 }: {
   open: boolean;
   onClose: () => void;
   missions: MissionView[];
   onToggle: (m: MissionView) => void;
-  initial: { mood?: DayMood; tomorrow?: string };
-  onSave: (input: { mood: DayMood; tomorrow?: string }) => void;
+  initial: { mood?: DayMood; tomorrow?: string; promiseTime?: string };
+  onSave: (input: { mood: DayMood; tomorrow?: string; promiseTime?: string }) => void;
+  /** Horário sugerido para a promessa (a hora em que a pessoa acorda). */
+  defaultTime?: string;
+  /** O lembrete diário está ligado? Sem ele, a promessa não chega no celular. */
+  remindersOn?: boolean;
 }) {
   const [mood, setMood] = useState<DayMood | undefined>();
   const [tomorrow, setTomorrow] = useState("");
+  const [remind, setRemind] = useState(false);
+  const [time, setTime] = useState("05:00");
   useEffect(() => {
     if (open) {
       setMood(initial.mood);
       setTomorrow(initial.tomorrow ?? "");
+      setRemind(!!initial.promiseTime);
+      setTime(initial.promiseTime ?? defaultTime ?? "06:00");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
@@ -357,7 +367,7 @@ export function CloseDayDialog({
             disabled={!mood}
             onClick={() => {
               if (!mood) return;
-              onSave({ mood, tomorrow });
+              onSave({ mood, tomorrow, promiseTime: remind && tomorrow.trim() ? time : undefined });
               onClose();
             }}
           >
@@ -410,7 +420,39 @@ export function CloseDayDialog({
           <label htmlFor="tomorrow" className="mb-2 block text-[13px] text-muted">
             Amanhã eu vou… <span className="text-faint">(opcional)</span>
           </label>
-          <Textarea id="tomorrow" value={tomorrow} maxLength={140} placeholder="Ex.: acordar 6h e treinar antes do trabalho" onChange={(e) => setTomorrow(e.target.value)} />
+          <Textarea id="tomorrow" value={tomorrow} maxLength={140} placeholder="Ex.: correr 5 km antes do trabalho" onChange={(e) => setTomorrow(e.target.value)} />
+          {tomorrow.trim() && (
+            <div className="mt-3 rounded-xl border border-line-soft p-3.5">
+              <label className="flex items-center justify-between gap-3">
+                <span>
+                  <span className="block text-[14px] text-ink">⏰ Promessa da manhã</span>
+                  <span className="block text-[12px] text-muted">O celular toca com essas suas palavras.</span>
+                </span>
+                <input
+                  type="checkbox"
+                  checked={remind}
+                  onChange={(e) => setRemind(e.target.checked)}
+                  className="size-5 accent-[var(--color-accent)]"
+                  aria-label="Me lembrar amanhã"
+                />
+              </label>
+              {remind && (
+                <div className="mt-3 flex items-center gap-3">
+                  <span className="text-[13px] text-muted">Amanhã às</span>
+                  <input
+                    type="time"
+                    value={time}
+                    onChange={(e) => setTime(e.target.value)}
+                    className="num rounded-md border border-line-soft bg-bg/50 px-3 py-2 text-[15px] text-ink"
+                    aria-label="Horário da promessa"
+                  />
+                </div>
+              )}
+              {remind && !remindersOn && (
+                <p className="mt-2.5 text-[12px] text-warn">Para chegar no celular, ligue o lembrete diário em Configurações.</p>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </Dialog>

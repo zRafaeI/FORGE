@@ -3,6 +3,8 @@
  * recebem o estado atual e devolvem o próximo. Testáveis isoladamente.
  */
 import { EMPTY_CHALLENGES } from "@/lib/domain/types";
+import { addDays as addDaysKey } from "@/lib/logic/dates";
+import { weekStart as weekStartOf } from "@/lib/logic/training";
 import type {
   Activity,
   ChallengeData,
@@ -611,8 +613,14 @@ export function setChallengePhoto(data: ForgeData, id: string, date: DateKey, pa
 /* ---------- Lembrete diário ---------- */
 
 export function setDailyReminder(data: ForgeData, reminder: DailyReminder): ForgeData {
-  const closedOn = reminder.closedOn ?? data.dailyReminder?.closedOn;
-  return { ...data, dailyReminder: { enabled: reminder.enabled, time: reminder.time, ...(closedOn ? { closedOn } : {}) } };
+  const prev = data.dailyReminder;
+  const closedOn = reminder.closedOn ?? prev?.closedOn;
+  const promise = reminder.promise ?? prev?.promise;
+  const week = reminder.week ?? prev?.week;
+  return {
+    ...data,
+    dailyReminder: { enabled: reminder.enabled, time: reminder.time, ...(closedOn ? { closedOn } : {}), ...(promise ? { promise } : {}), ...(week ? { week } : {}) },
+  };
 }
 
 export function setAppearance(data: ForgeData, appearance: AppearancePref): ForgeData {
@@ -644,14 +652,39 @@ export function toggleMission(data: ForgeData, date: DateKey, id: string): Forge
 }
 
 /** Fecha o dia: nota, frase para amanhã e o aviso para o lembrete não tocar mais hoje. */
-export function closeDay(data: ForgeData, date: DateKey, input: { mood: DayMood; tomorrow?: string }, now = new Date()): ForgeData {
+export function closeDay(
+  data: ForgeData,
+  date: DateKey,
+  input: { mood: DayMood; tomorrow?: string; promiseTime?: string },
+  now = new Date(),
+): ForgeData {
+  const text = input.tomorrow?.trim().slice(0, 140);
   const next = withRitual(data, date, (r) => ({
     ...r,
     closedAt: now.toISOString(),
     mood: input.mood,
-    ...(input.tomorrow?.trim() ? { tomorrow: input.tomorrow.trim().slice(0, 140) } : { tomorrow: undefined }),
+    ...(text ? { tomorrow: text } : { tomorrow: undefined }),
   }));
-  return next.dailyReminder ? { ...next, dailyReminder: { ...next.dailyReminder, closedOn: date } } : next;
+  // Resumo da semana do dia fechado, para o lembrete de domingo.
+  const start = weekStartOf(date);
+  const end = addDaysKey(start, 6);
+  const inWeek = (d: DateKey) => d >= start && d <= end;
+  const week = {
+    start,
+    km: Math.round(next.training.runs.filter((r) => inWeek(r.date)).reduce((t, r) => t + r.distanceKm, 0) * 10) / 10,
+    workouts: next.training.workouts.filter((w) => inWeek(w.date)).length,
+    closed: Object.entries(next.rituals ?? {}).filter(([d, r]) => inWeek(d) && r.closedAt).length,
+  };
+  const prev = next.dailyReminder;
+  const promise =
+    text && input.promiseTime && /^\d{2}:\d{2}$/.test(input.promiseTime) ? { on: addDaysKey(date, 1), time: input.promiseTime, text } : undefined;
+  const base = prev ?? (promise ? { enabled: false, time: "21:00" } : undefined);
+  if (!base) return next;
+  const { promise: oldPromise, ...rest } = base as DailyReminder;
+  // Refazer o fechamento sem horário apaga a promessa daquele dia seguinte.
+  const keep = oldPromise && oldPromise.on !== addDaysKey(date, 1) ? oldPromise : undefined;
+  const finalPromise = promise ?? keep;
+  return { ...next, dailyReminder: { ...rest, closedOn: date, week, ...(finalPromise ? { promise: finalPromise } : {}) } };
 }
 
 /** Reabre o dia para editar o fechamento. */

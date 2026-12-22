@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyPushFor, dailyReminderText, type DailyPushJob } from "./daily-push";
+import { dailyPushFor, dailyReminderText, promisePushFor, type DailyPushJob } from "./daily-push";
 
 // 19:30 em São Paulo = 22:30 UTC
 const at = (hhmm: string, day = "2026-11-28") => new Date(`${day}T${hhmm}:00-03:00`);
@@ -65,5 +65,49 @@ describe("dailyReminderText", () => {
   it("fala de hábitos e compromissos no plural certo", () => {
     expect(dailyReminderText({ pendingHabits: 2, pendingActivities: 0, done: 0, total: 2, firstPending: "x", day: "2026-11-28" }).body).toBe("Hoje ainda faltam 2 hábitos.");
     expect(dailyReminderText({ pendingHabits: 1, pendingActivities: 2, done: 0, total: 3, firstPending: "x", day: "2026-11-28" }).body).toBe("Hoje ainda faltam 1 hábito e 2 compromissos.");
+  });
+});
+
+describe("promessa da manhã", () => {
+  const sub = [{ endpoint: "e", p256dh: "p", auth: "a", time_zone: "America/Sao_Paulo" }];
+  const job = (promise?: { on: string; time: string; text: string }) => ({
+    userId: "u",
+    lastDay: null,
+    reminder: { enabled: true, time: "21:45", ...(promise ? { promise } : {}) },
+    activities: [],
+    habits: [],
+    checkIns: [],
+    subscriptions: sub,
+  });
+  // 05:02 em São Paulo = 08:02 UTC
+  const at = new Date("2026-12-23T08:02:00Z");
+  it("toca no horário da promessa, com as palavras da pessoa", () => {
+    const d = promisePushFor(job({ on: "2026-12-23", time: "05:00", text: "correr 5 km" }), at);
+    expect(d.due && d.kind).toBe("promise");
+    expect(d.due && d.body).toContain("correr 5 km");
+  });
+  it("não toca em outro dia nem fora da janela", () => {
+    expect(promisePushFor(job({ on: "2026-12-24", time: "05:00", text: "x" }), at).due).toBe(false);
+    expect(promisePushFor(job({ on: "2026-12-23", time: "04:30", text: "x" }), at).due).toBe(false);
+    expect(promisePushFor(job(), at).due).toBe(false);
+  });
+});
+
+describe("resumo de domingo", () => {
+  it("no domingo, o lembrete traz a semana", () => {
+    const d = dailyPushFor(
+      {
+        userId: "u",
+        lastDay: null,
+        reminder: { enabled: true, time: "21:00", week: { start: "2026-12-21", km: 12.4, workouts: 3, closed: 5 } },
+        activities: [],
+        habits: [],
+        checkIns: [],
+        subscriptions: [{ endpoint: "e", p256dh: "p", auth: "a", time_zone: "America/Sao_Paulo" }],
+      },
+      new Date("2026-12-28T00:10:00Z"), // domingo 27/12, 21:10 em SP
+    );
+    expect(d.due && d.title).toContain("semana");
+    expect(d.due && d.body).toContain("12,4 km");
   });
 });

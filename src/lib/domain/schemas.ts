@@ -416,7 +416,15 @@ const forgeDataV4 = z.object({
   faith: faithSchema,
   finance: financeSchema,
   challenges: challengesSchema.optional(),
-  dailyReminder: z.object({ enabled: z.boolean(), time, closedOn: z.string().optional() }).optional(),
+  dailyReminder: z
+    .object({
+      enabled: z.boolean(),
+      time,
+      closedOn: z.string().optional(),
+      promise: z.object({ on: z.string(), time, text: z.string().max(140) }).optional(),
+      week: z.object({ start: z.string(), km: z.number().min(0), workouts: z.number().int().min(0), closed: z.number().int().min(0) }).optional(),
+    })
+    .optional(),
   rituals: z
     .record(
       z.string(),

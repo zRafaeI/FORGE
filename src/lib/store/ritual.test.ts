@@ -23,12 +23,20 @@ describe("ritual do dia", () => {
     let d = setDailyReminder(EMPTY_DATA, { enabled: true, time: "21:00" });
     d = closeDay(d, D, { mood: 5, tomorrow: "  acordar 6h  " }, new Date("2026-12-14T23:00:00Z"));
     expect(d.rituals![D]).toMatchObject({ mood: 5, tomorrow: "acordar 6h", closedAt: "2026-12-14T23:00:00.000Z" });
-    expect(d.dailyReminder).toEqual({ enabled: true, time: "21:00", closedOn: D });
+    expect(d.dailyReminder).toMatchObject({ enabled: true, time: "21:00", closedOn: D, week: { start: D, closed: 1 } });
     // mudar o horário do lembrete não apaga o dia fechado
     expect(setDailyReminder(d, { enabled: true, time: "22:00" }).dailyReminder?.closedOn).toBe(D);
     d = reopenDay(d, D);
     expect(d.rituals![D].closedAt).toBeUndefined();
-    expect(d.dailyReminder).toEqual({ enabled: true, time: "21:00" });
+    expect(d.dailyReminder?.closedOn).toBeUndefined();
+  });
+  it("promessa: com horário e frase, vale para o dia seguinte; sem horário, sai", () => {
+    let d = setDailyReminder(EMPTY_DATA, { enabled: true, time: "21:00" });
+    d = closeDay(d, D, { mood: 4, tomorrow: "correr 5 km", promiseTime: "05:00" });
+    expect(d.dailyReminder?.promise).toEqual({ on: "2026-12-15", time: "05:00", text: "correr 5 km" });
+    d = closeDay(d, D, { mood: 4, tomorrow: "correr 5 km" });
+    expect(d.dailyReminder?.promise).toBeUndefined();
+    expect(forgeDataSchema.safeParse(JSON.parse(JSON.stringify(closeDay(d, D, { mood: 4, tomorrow: "x", promiseTime: "06:30" })))).success).toBe(true);
   });
   it("sem lembrete configurado, fechar o dia não cria um", () => {
     expect(closeDay(EMPTY_DATA, D, { mood: 3 }).dailyReminder).toBeUndefined();

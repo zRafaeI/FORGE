@@ -55,3 +55,30 @@ export function closedStreak(rituals: Record<DateKey, DayRitual> | undefined, to
   }
   return n;
 }
+
+/** Metas de sequência de dias fechados. */
+export const STREAK_GOALS = [3, 7, 14, 21, 30, 50, 66, 100, 150, 200, 365];
+
+/** Maior sequência de dias fechados já feita. */
+export function bestStreak(rituals: Record<DateKey, DayRitual> | undefined): number {
+  const days = Object.entries(rituals ?? {})
+    .filter(([, r]) => r.closedAt)
+    .map(([d]) => d)
+    .sort();
+  let best = 0;
+  let run = 0;
+  let prev: string | null = null;
+  for (const d of days) {
+    run = prev && addDays(prev, 1) === d ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = d;
+  }
+  return best;
+}
+
+/** Meta anterior e próxima para uma sequência. */
+export function streakGoal(streak: number): { prev: number; next: number } {
+  const next = STREAK_GOALS.find((g) => g > streak) ?? Math.ceil((streak + 1) / 100) * 100;
+  const prev = [...STREAK_GOALS].reverse().find((g) => g <= streak) ?? 0;
+  return { prev, next };
+}

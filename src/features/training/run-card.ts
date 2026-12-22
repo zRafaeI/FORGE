@@ -470,3 +470,76 @@ export async function drawWorkoutCard(canvas: HTMLCanvasElement, info: WorkoutCa
   ctx.fillStyle = transparent ? C.ink : C.muted;
   ctx.fillText("Disciplina se forja todo dia.", L, 1745);
 }
+
+/* ---------- Resumo da semana ---------- */
+
+export interface WeekCardInfo {
+  range: string;
+  score: number | null;
+  days: { label: string; score: number | null; closed: boolean }[];
+  stats: [string, string][];
+  streak: number;
+}
+
+export async function drawWeekCard(canvas: HTMLCanvasElement, info: WeekCardInfo, style: CardStyle) {
+  const setup = await setupCard(canvas, style);
+  if (!setup) return;
+  const { ctx, transparent, shadow } = setup;
+  const L = 110;
+  const R = CARD_W - L;
+  drawBrand(ctx, L);
+
+  font(ctx, 500, 44);
+  ctx.fillStyle = transparent ? C.ink : C.muted;
+  ctx.fillText(`Minha semana · ${info.range}`, L, 560);
+
+  // nota média grande
+  font(ctx, 800, 300, "expanded");
+  ctx.fillStyle = C.ink;
+  const big = info.score === null ? "—" : `${Math.round(info.score * 100)}`;
+  ctx.fillText(big, L - 8, 560 + 290);
+  const bw = ctx.measureText(big).width;
+  font(ctx, 700, 110, "expanded");
+  ctx.fillStyle = C.accent;
+  ctx.fillText("%", L + bw + 16, 560 + 290);
+  font(ctx, 500, 40);
+  ctx.fillStyle = transparent ? C.ink : C.muted;
+  ctx.fillText("nota média do dia (rotina, treino, refeições e água)", L, 560 + 360);
+
+  // barras dos 7 dias
+  const top = 1010;
+  const h = 300;
+  const n = info.days.length;
+  const gap = 22;
+  const w = (R - L - gap * (n - 1)) / n;
+  info.days.forEach((d, i) => {
+    const x = L + i * (w + gap);
+    shadow(false);
+    roundRect(ctx, x, top, w, h, 22);
+    ctx.fillStyle = transparent ? "rgba(1,21,16,0.35)" : "rgba(234,246,239,0.06)";
+    ctx.fill();
+    const v = d.score ?? 0;
+    if (v > 0) {
+      const bh = Math.max(24, h * v);
+      const g = ctx.createLinearGradient(0, top + h - bh, 0, top + h);
+      g.addColorStop(0, C.accent);
+      g.addColorStop(1, "#0a8f4f");
+      roundRect(ctx, x, top + h - bh, w, bh, 22);
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
+    shadow(true);
+    font(ctx, 600, 36);
+    ctx.fillStyle = transparent ? C.ink : C.muted;
+    ctx.textAlign = "center";
+    ctx.fillText(d.label, x + w / 2, top + h + 56);
+    if (d.closed) ctx.fillText("🔥", x + w / 2, top + h + 112);
+    ctx.textAlign = "left";
+  });
+
+  drawStatPanel(ctx, transparent, shadow, L, 1430, [info.stats[0][0], info.stats[0][1], null], [info.stats[1][0], info.stats[1][1], null]);
+
+  font(ctx, 600, 44);
+  ctx.fillStyle = C.ink;
+  ctx.fillText(`${info.stats[2][1]} ${info.stats[2][0]}${info.streak ? ` · 🔥 ${info.streak} seguidos` : ""}`, L, 1745);
+}

@@ -51,7 +51,7 @@ export function WorkoutShareDialog({ workout, onClose }: { workout: StrengthWork
   );
 }
 
-function ImageShareDialog({
+export function ImageShareDialog({
   open,
   onClose,
   title,

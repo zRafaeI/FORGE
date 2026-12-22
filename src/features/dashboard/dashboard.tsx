@@ -1,10 +1,11 @@
 "use client";
 
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { RoutineBuilderDialog } from "@/features/routine/routine-builder";
 import Link from "next/link";
 import { ChallengeCard } from "@/features/challenges/challenge-card";
-import { BookOpen, CalendarPlus, ChevronRight, Dumbbell, Flame, Footprints, HandHeart, Plus, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarPlus, ChevronRight, Dumbbell, Flame, Footprints, HandHeart, Plus, UtensilsCrossed, Wand2, type LucideIcon } from "lucide-react";
 import type { CategoryId } from "@/lib/domain/types";
 import { useForge } from "@/lib/store/forge-store";
 import { useNow } from "@/lib/store/use-clock";
@@ -30,8 +31,10 @@ import { useItemActions } from "@/features/shared/use-item-actions";
 import { DaySummary, dayRings, dayScore } from "./day-summary";
 import { WeekBars } from "./week-bars";
 import { NowCard } from "./now-card";
+import { WeekRecap } from "./week-recap";
 import { TimelineItem } from "@/features/routine/routine-page";
-import { closedStreak } from "@/lib/logic/countdown";
+import { closedStreak, countdownState } from "@/lib/logic/countdown";
+import { StreakCard } from "@/features/countdown/streak-card";
 import { currentChallenge, phaseOf } from "@/lib/logic/challenge";
 import { CountdownCard } from "@/features/countdown/countdown-card";
 import { InstallBanner } from "@/features/install/install-ui";
@@ -48,6 +51,7 @@ function DashboardContent({ now }: { now: Date }) {
   const today = toDateKey(now);
   const nowMin = nowMinutes(now);
   const actions = useItemActions(today);
+  const [builder, setBuilder] = useState(false);
 
   const index = useMemo(() => indexCheckIns(data.checkIns), [data.checkIns]);
   const items = useMemo(() => itemsForDay(data, today, index), [data, today, index]);
@@ -119,6 +123,9 @@ function DashboardContent({ now }: { now: Date }) {
         </h1>
       </header>
 
+      {/* Domingo e segunda: resumo da semana */}
+      <WeekRecap data={data} today={today} />
+
       {/* O que fazer agora */}
       <NowCard items={activities} nowMin={nowMin} onToggle={(i) => actions.toggle(i)} />
 
@@ -173,9 +180,16 @@ function DashboardContent({ now }: { now: Date }) {
                 </p>
               </div>
             </div>
-            <Button size="sm" variant="primary" icon={<Plus size={15} />} onClick={actions.newActivity}>
-              Criar atividade
-            </Button>
+            <div className="flex gap-2">
+              {!data.activities.length && (
+                <Button size="sm" variant="primary" icon={<Wand2 size={15} />} onClick={() => setBuilder(true)}>
+                  Montar em 1 minuto
+                </Button>
+              )}
+              <Button size="sm" variant={data.activities.length ? "primary" : "ghost"} icon={<Plus size={15} />} onClick={actions.newActivity}>
+                {data.activities.length ? "Criar atividade" : "Uma por uma"}
+              </Button>
+            </div>
           </div>
         )}
           {/* Hábitos: a seção saiu do app. Só quem já tinha hábitos continua vendo os de hoje, para não ficar nada pendente escondido. */}
@@ -211,7 +225,7 @@ function DashboardContent({ now }: { now: Date }) {
       </section>
 
       {/* Reta final do ano (21/12 a 7/1) */}
-      <CountdownCard today={today} />
+      {countdownState(data.rituals, today)?.phase === "running" ? <CountdownCard today={today} /> : <StreakCard today={today} />}
 
       {/* Sua semana: sequência, constância e desafio */}
       <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-4", hasChallenge && "lg:grid-cols-2")}>
@@ -272,6 +286,7 @@ function DashboardContent({ now }: { now: Date }) {
         </dl>
       </Link>
 
+      <RoutineBuilderDialog open={builder} onClose={() => setBuilder(false)} />
       {actions.dialogs}
     </div>
   );

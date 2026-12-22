@@ -1,6 +1,7 @@
 import type { Activity, CheckIn, DailyReminder, ForgeData, Habit } from "@/lib/domain/types";
 import { itemsForDay } from "./stats";
 import { timeToMinutes } from "./dates";
+import { weekStart } from "./training";
 import { wallClock } from "./water-push";
 
 /** O pedaço dos dados que o servidor de lembretes recebe para o lembrete diário. */
@@ -48,7 +49,26 @@ export function dailyReminderText(input: { pendingHabits: number; pendingActivit
  * Se ainda falta algo, o texto lembra o que falta; se não, chama para fechar o dia.
  * Descanso conta como resolvido: quem descansou não é cobrado.
  */
-export function dailyPushFor(job: DailyPushJob, now: Date): { due: false } | { due: true; day: string; title: string; body: string } {
+/** A promessa toca nesta janela depois do horário. Repetir é inofensivo: a notificação usa a mesma tag. */
+export const PROMISE_WINDOW_MIN = 6;
+
+export type DailyPushDecision = { due: false } | { due: true; day: string; title: string; body: string; kind: "daily" | "promise" };
+
+/** Promessa da manhã: as palavras da própria pessoa, no horário que ela escolheu ao fechar o dia anterior. */
+export function promisePushFor(job: DailyPushJob, now: Date): DailyPushDecision {
+  const p = job.reminder?.promise;
+  if (!job.reminder?.enabled || !p || !/^\d{2}:\d{2}$/.test(p.time)) return { due: false };
+  const tz = job.subscriptions?.[0]?.time_zone ?? "America/Sao_Paulo";
+  const wall = wallClock(now, tz);
+  const today = `${wall.getFullYear()}-${pad(wall.getMonth() + 1)}-${pad(wall.getDate())}`;
+  if (p.on !== today) return { due: false };
+  const minutes = wall.getHours() * 60 + wall.getMinutes();
+  const at = timeToMinutes(p.time);
+  if (minutes < at || minutes >= at + PROMISE_WINDOW_MIN) return { due: false };
+  return { due: true, day: today, kind: "promise", title: "Você prometeu ⏰", body: `“${p.text}”. Levanta e cumpre. Sua sequência agradece 🔥` };
+}
+
+export function dailyPushFor(job: DailyPushJob, now: Date): DailyPushDecision {
   const r = job.reminder;
   if (!r?.enabled || !/^\d{2}:\d{2}$/.test(r.time)) return { due: false };
   const tz = job.subscriptions?.[0]?.time_zone ?? "America/Sao_Paulo";
@@ -62,10 +82,17 @@ export function dailyPushFor(job: DailyPushJob, now: Date): { due: false } | { d
   const items = itemsForDay({ activities: job.activities ?? [], habits: job.habits ?? [], checkIns: job.checkIns ?? [] } as unknown as ForgeData, today);
   const pending = items.filter((i) => !i.status);
   // Tudo resolvido (ou nada previsto), mas o dia ainda não foi fechado: chama para o ritual da noite.
+  // Domingo: o lembrete traz o resumo da semana (o app guarda ele ao fechar cada dia).
+  const w = r.week;
+  if (wall.getDay() === 0 && w && w.start === weekStart(today)) {
+    const parts = [w.km ? `${String(w.km).replace(".", ",")} km` : null, w.workouts ? plural(w.workouts, "treino", "treinos") : null, plural(w.closed, "dia fechado", "dias fechados")].filter(Boolean);
+    return { due: true, day: today, kind: "daily", title: "Sua semana no FORGE 📊", body: `${parts.join(", ")}. Fecha o domingo e veja seu resumo.` };
+  }
   if (!pending.length)
     return {
       due: true,
       day: today,
+      kind: "daily",
       title: "Hora de fechar o dia 🔥",
       body: items.length ? "Você fez tudo hoje. Fecha o dia no FORGE em 30 segundos." : "Como foi seu dia? Fecha ele no FORGE em 30 segundos.",
     };
@@ -79,5 +106,5 @@ export function dailyPushFor(job: DailyPushJob, now: Date): { due: false } | { d
     firstPending: pending[0].title,
     day: today,
   });
-  return { due: true, day: today, ...text };
+  return { due: true, day: today, kind: "daily", ...text };
 }
