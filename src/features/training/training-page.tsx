@@ -32,6 +32,7 @@ import { Menu } from "@/components/ui/menu";
 import { cn } from "@/components/ui/cn";
 import { EFFORT_LABEL } from "./effort";
 import { RunFormDialog } from "./run-form";
+import { useShortcut } from "@/lib/use-shortcut";
 import { RunShareDialog, WorkoutShareDialog, type ShareableRun } from "./run-share";
 import { RunProgress } from "./run-progress";
 import { StrengthProgress } from "./strength-progress";
@@ -75,6 +76,14 @@ function TrainingContent({ today }: { today: string }) {
   const [editingWorkout, setEditingWorkout] = useState<TrainingData["workouts"][number] | "new" | null>(null);
   const [repeating, setRepeating] = useState<TrainingData["workouts"][number] | null>(null);
   const [restOpen, setRestOpen] = useState(false);
+  useShortcut("corrida", () => {
+    setMode("corrida");
+    setEditingRun("new");
+  });
+  useShortcut("treino", () => {
+    setMode("musculacao");
+    setEditingWorkout("new");
+  });
   const [sharing, setSharing] = useState<ShareableRun | null>(null);
   const [sharingWorkout, setSharingWorkout] = useState<TrainingData["workouts"][number] | null>(null);
   const [deleting, setDeleting] = useState<TrainingEntry | null>(null);

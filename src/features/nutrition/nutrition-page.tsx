@@ -6,6 +6,8 @@ import type { MealLog } from "@/lib/domain/types";
 import { weightSchema } from "@/lib/domain/schemas";
 import {
   addMeal,
+  addWater,
+  deleteWater,
   addWeight,
   deleteMeal,
   deleteWeight,
@@ -13,6 +15,7 @@ import {
   setWeightEnabled,
 } from "@/lib/store/actions";
 import { useForge } from "@/lib/store/forge-store";
+import { useShortcut } from "@/lib/use-shortcut";
 import { useToday } from "@/lib/store/use-clock";
 import { addDays, formatLongDate, formatShortDate, minutesToTime, nowMinutes } from "@/lib/logic/dates";
 import { dayPlan, formatMl, formatWeight, nutritionHistory, waterOn, weightSeries } from "@/lib/logic/nutrition";
@@ -42,6 +45,21 @@ function NutritionContent({ today }: { today: string }) {
   const [date, setDate] = useState(today);
   const [mealDialog, setMealDialog] = useState<{ meal?: MealLog; prefill?: MealPrefill } | null>(null);
   const [planOpen, setPlanOpen] = useState(false);
+  useShortcut("agua", () => {
+    const now = new Date();
+    update((d) => addWater(d, today, 250, now));
+    toast({
+      message: "+250 ml de água 💧",
+      action: {
+        label: "Desfazer",
+        run: () =>
+          update((d) => {
+            const w = d.nutrition.water.find((x) => x.at === now.toISOString() && x.ml === 250);
+            return w ? deleteWater(d, w.id) : d;
+          }),
+      },
+    });
+  });
   const { slots, extras } = useMemo(() => dayPlan(n, date), [n, date]);
   const isToday = date === today;
   const week = useMemo(() => nutritionHistory(n, today, 7).reverse(), [n, today]);
