@@ -226,21 +226,56 @@ export async function drawRunCard(canvas: HTMLCanvasElement, info: RunCardInfo, 
   ctx.fillStyle = C.accent;
   ctx.fillText("km", L + kmW + 22, 560 + size * 0.95);
 
-  // tempo e ritmo
-  const statY = 1060;
-  const col2 = L + 460;
-  font(ctx, 500, 40);
-  ctx.fillStyle = transparent ? C.ink : C.muted;
-  ctx.fillText("Tempo", L, statY);
-  ctx.fillText("Ritmo", col2, statY);
-  font(ctx, 750, 112, "semi-expanded");
-  ctx.fillStyle = C.ink;
-  ctx.fillText(info.time, L, statY + 120);
-  ctx.fillText(info.pace, col2, statY + 120);
-  const paceW = ctx.measureText(info.pace).width;
-  font(ctx, 600, 46);
-  ctx.fillStyle = transparent ? C.ink : C.muted;
-  ctx.fillText("/km", col2 + paceW + 14, statY + 120);
+  // tempo e ritmo: um painel com duas metades, cada número cabe na sua
+  const panelX = L;
+  const panelY = 985;
+  const panelW = CARD_W - L * 2;
+  const panelH = 230;
+  const half = panelW / 2;
+  shadow(false);
+  roundRect(ctx, panelX, panelY, panelW, panelH, 36);
+  ctx.fillStyle = transparent ? "rgba(1,21,16,0.42)" : "rgba(234,246,239,0.045)";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = transparent ? "rgba(234,246,239,0.18)" : "rgba(234,246,239,0.09)";
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(panelX + half, panelY + 44);
+  ctx.lineTo(panelX + half, panelY + panelH - 44);
+  ctx.stroke();
+
+  const pad = 52;
+  const unitGap = 12;
+  const widthAt = (value: string, unit: string | null, vs: number) => {
+    font(ctx, 750, vs, "semi-expanded");
+    let w = ctx.measureText(value).width;
+    if (unit) {
+      font(ctx, 600, Math.round(vs * 0.42));
+      w += unitGap + ctx.measureText(unit).width;
+    }
+    return w;
+  };
+  // mesmo tamanho para os dois números, o maior que couber nas duas metades
+  let vs = 100;
+  while ((widthAt(info.time, null, vs) > half - pad * 2 || widthAt(info.pace, "/km", vs) > half - pad * 2) && vs > 56) vs -= 4;
+  const stat = (label: string, value: string, unit: string | null, x: number) => {
+    font(ctx, 500, 38);
+    ctx.fillStyle = transparent ? C.ink : C.muted;
+    ctx.fillText(label, x + pad, panelY + 82);
+    font(ctx, 750, vs, "semi-expanded");
+    ctx.fillStyle = C.ink;
+    const baseY = panelY + 82 + 28 + vs * 0.86;
+    ctx.fillText(value, x + pad, baseY);
+    if (unit) {
+      const vw = ctx.measureText(value).width;
+      font(ctx, 600, Math.round(vs * 0.42));
+      ctx.fillStyle = C.accent;
+      ctx.fillText(unit, x + pad + vw + unitGap, baseY);
+    }
+  };
+  stat("Tempo", info.time, null, panelX);
+  stat("Ritmo", info.pace, "/km", panelX + half);
+  shadow(true);
 
   // percurso
   shadow(false);
