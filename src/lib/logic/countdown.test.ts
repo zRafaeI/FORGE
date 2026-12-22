@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countdownState } from "./countdown";
+import { closedStreak, countdownState } from "./countdown";
 
 const closed = (...dates: string[]) => Object.fromEntries(dates.map((d) => [d, { missions: [], closedAt: `${d}T22:00:00.000Z` }]));
 
@@ -33,5 +33,14 @@ describe("contagem para o ano novo", () => {
     expect(s.closed).toBe(2);
     expect(s.left).toBe(0);
     expect(s.days[1].state).toBe("missed");
+  });
+});
+
+describe("closedStreak", () => {
+  it("conta dias fechados seguidos; hoje aberto não quebra", () => {
+    const r = closed("2026-12-19", "2026-12-20", "2026-12-21");
+    expect(closedStreak(r, "2026-12-22")).toBe(3);
+    expect(closedStreak({ ...r, ...closed("2026-12-22") }, "2026-12-22")).toBe(4);
+    expect(closedStreak(closed("2026-12-19"), "2026-12-22")).toBe(0);
   });
 });

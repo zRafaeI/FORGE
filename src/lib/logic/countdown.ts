@@ -44,3 +44,14 @@ export function countdownState(rituals: Record<DateKey, DayRitual> | undefined, 
   const open = days.filter((x) => x.state === "today" || x.state === "future").length;
   return { phase: running ? "running" : "done", year: startYear + 1, days, total, closed, left, possible: closed + open, closedToday: isClosed(today) };
 }
+
+/** Dias fechados seguidos até hoje. Hoje ainda aberto não quebra a sequência. */
+export function closedStreak(rituals: Record<DateKey, DayRitual> | undefined, today: DateKey): number {
+  let d = rituals?.[today]?.closedAt ? today : addDays(today, -1);
+  let n = 0;
+  while (rituals?.[d]?.closedAt) {
+    n++;
+    d = addDays(d, -1);
+  }
+  return n;
+}

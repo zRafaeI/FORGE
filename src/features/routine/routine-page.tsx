@@ -225,7 +225,7 @@ function DayView({ today, actions }: { today: string; actions: Actions }) {
 }
 
 /** Linha da linha do tempo: horário à esquerda, trilho com a cor da área, cartão e o check. */
-function TimelineItem({
+export function TimelineItem({
   item,
   nowBefore,
   late,

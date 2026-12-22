@@ -1,11 +1,10 @@
 "use client";
 
-import { EvolutionPage } from "@/features/evolution/evolution-page";
 
 import { useMemo } from "react";
 import Link from "next/link";
 import { ChallengeCard } from "@/features/challenges/challenge-card";
-import { BookOpen, CalendarPlus, Dumbbell, HandHeart, Plus, UtensilsCrossed, type LucideIcon } from "lucide-react";
+import { BookOpen, CalendarPlus, ChevronRight, Dumbbell, Flame, HandHeart, Plus, UtensilsCrossed, type LucideIcon } from "lucide-react";
 import type { CategoryId } from "@/lib/domain/types";
 import { useForge } from "@/lib/store/forge-store";
 import { useNow } from "@/lib/store/use-clock";
@@ -25,8 +24,11 @@ import { SectionTitle } from "@/components/layout/page-header";
 import { cn } from "@/components/ui/cn";
 import { ItemRow } from "@/features/shared/item-row";
 import { useItemActions } from "@/features/shared/use-item-actions";
-import { DayRuler } from "./day-ruler";
 import { DaySummary } from "./day-summary";
+import { NowCard } from "./now-card";
+import { TimelineItem } from "@/features/routine/routine-page";
+import { closedStreak } from "@/lib/logic/countdown";
+import { currentChallenge, phaseOf } from "@/lib/logic/challenge";
 import { CountdownCard } from "@/features/countdown/countdown-card";
 import { InstallBanner } from "@/features/install/install-ui";
 
@@ -51,6 +53,11 @@ function DashboardContent({ now }: { now: Date }) {
   const closedHabits = habits.length - openHabits.length;
   const week = useMemo(() => progressRange(data, today, 7), [data, today]);
   const weekAgg = aggregate(week);
+  const streak = closedStreak(data.rituals, today);
+  const challenge = currentChallenge(data, today);
+  const hasChallenge = !!challenge && phaseOf(challenge, today) !== "ended";
+  const afterNow = activities.find((i) => i.time && timeToMinutes(i.time) >= nowMin);
+  const nextItem = activities.find((i) => !i.status && i.time && timeToMinutes(i.time) >= nowMin);
   const trainingWeek = useMemo(() => trainingWeeks(data.training, today, 1)[0], [data.training, today]);
   const hasTraining = data.training.runs.length + data.training.workouts.length + data.training.restDays.length > 0;
   const hasStudy = data.study.subjects.length > 0;
@@ -83,67 +90,71 @@ function DashboardContent({ now }: { now: Date }) {
     <div className="flex flex-col gap-12">
       <InstallBanner />
       {/* Cabeçalho */}
-      <header className="animate-in flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <p className="text-sm text-muted">
-            {formatLongDate(today)}
-          </p>
-          <h1 className="type-display mt-2 text-[2.5rem] sm:text-[3.4rem]">
-            {greetingFor(now)}, {profile.name}.
-          </h1>
-          <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-muted">{reflectionFor(today)}</p>
-        </div>
+      <header className="animate-in">
+        <p className="text-sm text-muted">{formatLongDate(today)}</p>
+        <h1 className="type-display mt-1.5 text-[2rem] sm:text-[2.6rem]">
+          {greetingFor(now)}, {profile.name}.
+        </h1>
       </header>
 
+      {/* O que fazer agora */}
+      <NowCard items={activities} nowMin={nowMin} onToggle={(i) => actions.toggle(i)} />
+
       {/* Seu dia: rotina, treino, refeições e água */}
-      <DaySummary data={data} today={today} items={items} />
+      <DaySummary data={data} today={today} items={activities} />
 
-      {/* Reta final do ano (21/12 a 7/1) */}
-      <CountdownCard today={today} items={items} />
-
-      {/* Régua do dia */}
-      <DayRuler wake={profile.wakeTime} sleep={profile.sleepTime} nowMin={nowMin} items={items} />
-
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
-        {/* Compromissos do dia */}
-        <section aria-labelledby="today-title">
-          <div className="mb-2 flex items-center justify-between gap-3">
-            <h2 id="today-title" className="type-title text-[15px]">
-              Compromissos de hoje
-            </h2>
+      {/* Linha do tempo de hoje (substitui a régua e a lista) */}
+      <section aria-labelledby="today-title">
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h2 id="today-title" className="type-title text-[15px]">
+            Hoje
+          </h2>
+          <div className="flex items-center gap-1">
+            <Link href="/rotina" className="rounded-md px-2.5 py-1.5 text-[13px] text-muted hover:bg-surface-2 hover:text-ink">
+              Ver agenda
+            </Link>
             <Button size="sm" variant="ghost" icon={<Plus size={15} />} onClick={actions.newActivity}>
-              Nova atividade
+              Nova
             </Button>
           </div>
-          {activities.length ? (
-            <ul>
-              {activities.map((i) => (
-                <ItemRow
-                  key={i.id}
-                  item={i}
-                  past={!!i.time && timeToMinutes(i.time) < nowMin}
-                  {...handlers(i)}
-                />
-              ))}
-            </ul>
-          ) : (
-            <EmptyState
-              className="mt-3"
-              icon={<CalendarPlus size={18} />}
-              title={data.activities.length ? "Nada agendado para hoje" : "Sua rotina começa aqui"}
-              description={
-                data.activities.length
-                  ? "Nenhuma atividade da rotina cai neste dia. Adicione algo pontual ou aproveite o espaço livre."
-                  : "Crie as atividades que estruturam seu dia: treino, estudo, trabalho, refeições. Elas aparecem na régua conforme o horário."
-              }
-              action={
-                <Button size="sm" variant="primary" icon={<Plus size={15} />} onClick={actions.newActivity}>
-                  Criar atividade
-                </Button>
-              }
-            />
-          )}
-
+        </div>
+        {activities.length ? (
+          <ol>
+            {activities.map((i) => (
+              <TimelineItem
+                key={i.id}
+                item={i}
+                nowBefore={afterNow?.id === i.id}
+                late={!i.status && !!i.time && timeToMinutes(i.time) + (i.durationMin ?? 30) <= nowMin}
+                isNext={nextItem?.id === i.id}
+                {...handlers(i)}
+              />
+            ))}
+            {!afterNow && activities.some((i) => i.time) && (
+              <li className="mb-2 flex items-center gap-2 text-[11px] font-semibold text-accent" aria-label="Agora">
+                <span className="w-[3.25rem] text-right">agora</span>
+                <span className="size-2 rounded-full bg-accent shadow-[0_0_10px_var(--color-accent)]" />
+                <span className="h-px flex-1 bg-accent/60" />
+              </li>
+            )}
+          </ol>
+        ) : (
+          <EmptyState
+            className="mt-3"
+            icon={<CalendarPlus size={18} />}
+            title={data.activities.length ? "Nada agendado para hoje" : "Sua rotina começa aqui"}
+            description={
+              data.activities.length
+                ? "Nenhuma atividade da rotina cai neste dia. Adicione algo pontual ou aproveite o espaço livre."
+                : "Crie as atividades que estruturam seu dia: treino, estudo, trabalho, refeições."
+            }
+            action={
+              <Button size="sm" variant="primary" icon={<Plus size={15} />} onClick={actions.newActivity}>
+                Criar atividade
+              </Button>
+            }
+          />
+        )}
           {/* Hábitos: a seção saiu do app. Só quem já tinha hábitos continua vendo os de hoje, para não ficar nada pendente escondido. */}
           {habits.length > 0 && (
             <div className="mt-10">
@@ -174,55 +185,68 @@ function DashboardContent({ now }: { now: Date }) {
               )}
             </div>
           )}
-        </section>
+      </section>
 
-        {/* Coluna de progresso */}
-        <aside className="flex flex-col gap-6">
-          <ChallengeCard data={data} today={today} />
+      {/* Reta final do ano (21/12 a 7/1) */}
+      <CountdownCard today={today} />
 
-          <section className="surface rounded-lg p-5" aria-labelledby="week-title">
-            <SectionTitle aside={<span className="num">{pct(weekAgg.ratio)}</span>}>
-              <span id="week-title">Consistência em 7 dias</span>
-            </SectionTitle>
-            <div className="mt-4 flex h-24 items-end gap-2" role="list">
-              {week.map((d) => {
-                const isToday = d.date === today;
-                const h = d.ratio === null ? 0 : Math.max(d.ratio, 0.04);
-                const wd = WEEKDAY_INITIAL[weekday(d.date)];
-                return (
-                  <div
-                    key={d.date}
-                    role="listitem"
-                    aria-label={`${formatLongDate(d.date)}: ${d.ratio === null ? "nada previsto" : `${d.done} de ${d.counted}`}`}
-                    className="flex h-full flex-1 flex-col items-center justify-end gap-2"
-                  >
-                    <div className="relative w-full flex-1 overflow-hidden rounded-[5px] bg-surface-2">
-                      <div
-                        className={cn(
-                          "absolute inset-x-0 bottom-0 rounded-[5px] transition-[height] duration-500",
-                          isToday ? "bg-accent" : "bg-accent-deep",
-                        )}
-                        style={{ height: `${h * 100}%` }}
-                      />
-                    </div>
-                    <span className={cn("text-[11px]", isToday ? "text-ink" : "text-faint")}>{wd}</span>
-                  </div>
-                );
-              })}
+      {/* Sua semana: sequência, constância e desafio */}
+      <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-4", hasChallenge && "lg:grid-cols-2")}>
+        <section className="surface rounded-lg p-5" aria-labelledby="week-title">
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h2 id="week-title" className="type-title text-[15px]">
+                Sua semana
+              </h2>
+              <p className="mt-1 text-[13px] text-muted">
+                {weekAgg.counted ? `${weekAgg.done} de ${weekAgg.counted} compromissos cumpridos` : "A constância aparece conforme você registra seus dias."}
+              </p>
             </div>
-            <p className="mt-4 text-xs leading-relaxed text-faint">
-              {weekAgg.counted
-                ? `${weekAgg.done} de ${weekAgg.counted} compromissos cumpridos. Descansos não entram na conta.`
-                : "A consistência aparece conforme você registra seus dias."}
-            </p>
-          </section>
-        </aside>
+            <div className="text-right">
+              <p className="num flex items-center justify-end gap-1 text-[22px] font-semibold leading-none text-ink">
+                <Flame size={18} className={streak ? "text-accent" : "text-faint"} aria-hidden />
+                {streak}
+              </p>
+              <p className="mt-1 text-[11.5px] text-faint">{streak === 1 ? "dia fechado seguido" : "dias fechados seguidos"}</p>
+            </div>
+          </div>
+          <div className="mt-5 flex h-20 items-end gap-2" role="list">
+            {week.map((d) => {
+              const isToday = d.date === today;
+              const h = d.ratio === null ? 0 : Math.max(d.ratio, 0.04);
+              const wd = WEEKDAY_INITIAL[weekday(d.date)];
+              const closed = !!data.rituals?.[d.date]?.closedAt;
+              return (
+                <div
+                  key={d.date}
+                  role="listitem"
+                  aria-label={`${formatLongDate(d.date)}: ${d.ratio === null ? "nada previsto" : `${d.done} de ${d.counted}`}${closed ? ", dia fechado" : ""}`}
+                  className="flex h-full flex-1 flex-col items-center justify-end gap-1.5"
+                >
+                  <div className="relative w-full flex-1 overflow-hidden rounded-[6px] bg-surface-2">
+                    <div
+                      className={cn("absolute inset-x-0 bottom-0 rounded-[6px] transition-[height] duration-500", isToday ? "bg-accent" : "bg-accent/55")}
+                      style={{ height: `${h * 100}%` }}
+                    />
+                  </div>
+                  <span className={cn("text-[11px]", isToday ? "font-semibold text-ink" : "text-faint")}>{wd}</span>
+                  <span className={cn("size-1.5 rounded-full", closed ? "bg-accent" : "bg-transparent")} aria-hidden />
+                </div>
+              );
+            })}
+          </div>
+          <p className="mt-3 text-[11.5px] text-faint">Barra: quanto da rotina foi cumprido. Ponto: dia fechado no FORGE.</p>
+        </section>
+        <ChallengeCard data={data} today={today} />
       </div>
 
-      {/* Resumo por área */}
-      <section aria-label="Sua evolução" className="border-t border-line-soft pt-12">
-        <EvolutionPage embedded />
-      </section>
+      <Link href="/evolucao" className="surface flex items-center justify-between gap-3 rounded-lg px-5 py-4 transition-colors hover:border-line">
+        <span>
+          <span className="block text-[15px] font-medium text-ink">Ver sua evolução</span>
+          <span className="block text-[12.5px] text-muted">Calendário, comparações e conquistas</span>
+        </span>
+        <ChevronRight size={18} className="text-faint" aria-hidden />
+      </Link>
 
       {actions.dialogs}
     </div>

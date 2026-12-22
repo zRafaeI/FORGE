@@ -240,7 +240,8 @@ html[data-theme$="-light"] .danger-text {
 }
 
 /* Contagem para o ano novo */
-.countdown-card::before {
+.countdown-card::before,
+.now-card::before {
   content: "";
   position: absolute;
   inset: 0;

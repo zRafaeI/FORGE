@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Dumbbell, Flame } from "lucide-react";
+import { Check, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/feedback";
 import { closeDay } from "@/lib/store/actions";
@@ -26,7 +26,7 @@ const STATE_LABEL: Record<CountdownDayState, string> = {
 };
 
 /** Reta final do ano no Dashboard: os dias de 21 a 31/12, cada um marcado ao fechar o dia. */
-export function CountdownCard({ today, items = [] }: { today: string; items?: DayItem[] }) {
+export function CountdownCard({ today }: { today: string; items?: DayItem[] }) {
   const { data, update } = useForge();
   const toast = useToast();
   const [closeOpen, setCloseOpen] = useState(false);
@@ -34,7 +34,6 @@ export function CountdownCard({ today, items = [] }: { today: string; items?: Da
   const ritual = data.rituals?.[today];
   if (!s) return null;
   const current = s.days.find((d) => d.date === today);
-  const workouts = s.phase === "running" ? items.filter((i) => i.category === "treino") : [];
 
   let message: string;
   if (s.phase === "done") {
@@ -53,7 +52,7 @@ export function CountdownCard({ today, items = [] }: { today: string; items?: Da
   }
 
   return (
-    <section aria-labelledby="countdown-title" className="countdown-card surface relative overflow-hidden rounded-lg p-5 sm:p-6">
+    <section aria-labelledby="countdown-title" className="countdown-card surface relative overflow-hidden rounded-lg p-5">
       <div className="relative flex items-end justify-between gap-4">
         <div>
           <h2 id="countdown-title" className="text-[13px] font-medium text-muted">
@@ -61,13 +60,13 @@ export function CountdownCard({ today, items = [] }: { today: string; items?: Da
           </h2>
           {s.phase === "running" ? (
             <p className="mt-1 flex items-baseline gap-2">
-              <span className="type-display num text-[3.25rem] leading-none text-ink">{s.left}</span>
-              <span className="text-[15px] text-muted">{s.left === 1 ? "dia para a virada" : "dias para a virada"}</span>
+              <span className="type-display num text-[2rem] leading-none text-ink">{s.left}</span>
+              <span className="text-[14px] text-muted">{s.left === 1 ? "dia para a virada" : "dias para a virada"}</span>
             </p>
           ) : (
             <p className="mt-1 flex items-baseline gap-2">
-              <span className="type-display num text-[3.25rem] leading-none text-ink">{s.closed}</span>
-              <span className="text-[15px] text-muted">de {s.total} dias fechados</span>
+              <span className="type-display num text-[2rem] leading-none text-ink">{s.closed}</span>
+              <span className="text-[14px] text-muted">de {s.total} dias fechados</span>
             </p>
           )}
         </div>
@@ -77,13 +76,13 @@ export function CountdownCard({ today, items = [] }: { today: string; items?: Da
         </p>
       </div>
 
-      <ol className="relative mt-5 grid grid-cols-11 gap-1.5" aria-label={`Dias de ${s.days[0].day} a 31 de dezembro`}>
+      <ol className="relative mt-4 grid grid-cols-11 gap-1.5" aria-label={`Dias de ${s.days[0].day} a 31 de dezembro`}>
         {s.days.map((d) => (
           <li
             key={d.date}
             aria-label={`${d.day} de dezembro: ${STATE_LABEL[d.state]}`}
             className={cn(
-              "num flex h-9 min-w-0 sm:h-11 flex-col items-center justify-center rounded-md border text-[12px] font-semibold sm:text-[13px]",
+              "num flex h-8 min-w-0 sm:h-9 flex-col items-center justify-center rounded-md border text-[12px] font-semibold sm:text-[13px]",
               CELL[d.state],
               d.day === 31 && d.state !== "closed" && "border-accent/50",
             )}
@@ -97,27 +96,10 @@ export function CountdownCard({ today, items = [] }: { today: string; items?: Da
         <span>31/12 🎆</span>
       </div>
 
-      <p className="relative mt-4 text-[14px] leading-relaxed text-ink/90">{message}</p>
-      {workouts.length > 0 && (
-        <ul className="relative mt-3 flex flex-wrap gap-2" aria-label="Treinos de hoje">
-          {workouts.map((w) => (
-            <li
-              key={w.id}
-              className={cn(
-                "flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px]",
-                w.status === "done" ? "border-transparent bg-accent/15 text-accent" : "border-line-soft text-muted",
-              )}
-            >
-              {w.status === "done" ? <Check size={13} strokeWidth={3} aria-hidden /> : <Dumbbell size={13} aria-hidden />}
-              <span className="text-ink">{w.title}</span>
-              {w.time && <span className="num">{w.time}</span>}
-            </li>
-          ))}
-        </ul>
-      )}
+      <p className="relative mt-3 text-[13.5px] leading-relaxed text-ink/90">{message}</p>
 
       {s.phase === "running" && (
-        <div className="relative mt-5 flex items-center justify-between gap-3 border-t border-line-soft pt-4">
+        <div className="relative mt-4 flex items-center justify-between gap-3 border-t border-line-soft pt-3.5">
           {s.closedToday ? (
             <>
               <p className="text-[14px] text-muted">
