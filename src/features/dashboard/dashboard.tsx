@@ -16,16 +16,17 @@ import { formatHours, minutesIn } from "@/lib/logic/study";
 import { dayPlan, formatMl, waterOn } from "@/lib/logic/nutrition";
 import { addDays, formatShortDate } from "@/lib/logic/dates";
 import { entriesOn, FAITH_KIND_META, lastEntryDate, verseFor } from "@/lib/logic/faith";
-import { aggregate, categorySummary, indexCheckIns, itemsForDay, progressOf, progressRange } from "@/lib/logic/stats";
+import { aggregate, categorySummary, indexCheckIns, itemsForDay, progressRange } from "@/lib/logic/stats";
 import { Button } from "@/components/ui/button";
 import { CheckButton } from "@/components/ui/check";
 import { EmptyState } from "@/components/ui/feedback";
-import { Bar, pct, ProgressRing } from "@/components/ui/progress";
+import { pct } from "@/components/ui/progress";
 import { SectionTitle } from "@/components/layout/page-header";
 import { cn } from "@/components/ui/cn";
 import { ItemRow } from "@/features/shared/item-row";
 import { useItemActions } from "@/features/shared/use-item-actions";
 import { DayRuler } from "./day-ruler";
+import { DaySummary } from "./day-summary";
 import { CountdownCard } from "@/features/countdown/countdown-card";
 import { InstallBanner } from "@/features/install/install-ui";
 
@@ -48,7 +49,6 @@ function DashboardContent({ now }: { now: Date }) {
   const habits = items.filter((i) => i.kind === "habit");
   const openHabits = habits.filter((h) => !h.status);
   const closedHabits = habits.length - openHabits.length;
-  const progress = progressOf(items);
   const week = useMemo(() => progressRange(data, today, 7), [data, today]);
   const weekAgg = aggregate(week);
   const trainingWeek = useMemo(() => trainingWeeks(data.training, today, 1)[0], [data.training, today]);
@@ -94,6 +94,9 @@ function DashboardContent({ now }: { now: Date }) {
           <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-muted">{reflectionFor(today)}</p>
         </div>
       </header>
+
+      {/* Seu dia: rotina, treino, refeições e água */}
+      <DaySummary data={data} today={today} items={items} />
 
       {/* Reta final do ano (21/12 a 7/1) */}
       <CountdownCard today={today} items={items} />
@@ -176,40 +179,6 @@ function DashboardContent({ now }: { now: Date }) {
         {/* Coluna de progresso */}
         <aside className="flex flex-col gap-6">
           <ChallengeCard data={data} today={today} />
-          <section className="surface rounded-lg p-5" aria-labelledby="progress-title">
-            <h2 id="progress-title" className="type-title text-[15px]">
-              Progresso do dia
-            </h2>
-            <div className="mt-5 flex items-center gap-5">
-              <ProgressRing
-                value={progress.ratio}
-                size={104}
-                stroke={7}
-                label={progress.ratio === null ? "Nada previsto hoje" : `${pct(progress.ratio)} concluído`}
-              >
-                <span className="type-title num text-2xl">{pct(progress.ratio)}</span>
-              </ProgressRing>
-              <dl className="flex flex-col gap-2 text-sm">
-                <div className="flex gap-2">
-                  <dt className="text-muted">Concluídos</dt>
-                  <dd className="num ml-auto">{progress.done}</dd>
-                </div>
-                <div className="flex gap-2">
-                  <dt className="text-muted">Em aberto</dt>
-                  <dd className="num ml-auto">{progress.due - progress.done - progress.rest}</dd>
-                </div>
-                {progress.rest > 0 && (
-                  <div className="flex gap-2">
-                    <dt className="text-muted">Descanso</dt>
-                    <dd className="num ml-auto">{progress.rest}</dd>
-                  </div>
-                )}
-              </dl>
-            </div>
-            {progress.ratio === 1 && (
-              <p className="mt-5 border-t border-line-soft pt-4 text-sm text-accent">Dia cumprido. Descanse bem.</p>
-            )}
-          </section>
 
           <section className="surface rounded-lg p-5" aria-labelledby="week-title">
             <SectionTitle aside={<span className="num">{pct(weekAgg.ratio)}</span>}>

@@ -1,6 +1,6 @@
-import type { Run, TrainingData } from "@/lib/domain/types";
+import type { Run, StrengthWorkout, TrainingData } from "@/lib/domain/types";
 import { formatLongDate } from "@/lib/logic/dates";
-import { formatClock, formatPace, paceOf, runRecords, trainingWeeks } from "@/lib/logic/training";
+import { formatClock, formatPace, paceOf, runRecords, topLoad, trainingWeeks, workoutSets, workoutVolume } from "@/lib/logic/training";
 
 /** Imagem da corrida no formato do Stories (1080 × 1920). */
 export const CARD_W = 1080;
@@ -152,7 +152,79 @@ function drawRoute(ctx: CanvasRenderingContext2D, seed: number, transparent: boo
   ctx.restore();
 }
 
-export async function drawRunCard(canvas: HTMLCanvasElement, info: RunCardInfo, style: CardStyle, seed: number) {
+function drawBrand(ctx: CanvasRenderingContext2D, L: number) {
+  drawMark(ctx, L, 290, 92);
+  font(ctx, 700, 50, "expanded");
+  ctx.fillStyle = C.ink;
+  ctx.textBaseline = "middle";
+  ctx.letterSpacing = "10px";
+  ctx.fillText("FORGE", L + 124, 337);
+  ctx.letterSpacing = "0px";
+  ctx.textBaseline = "alphabetic";
+}
+
+function drawStatPanel(
+  ctx: CanvasRenderingContext2D,
+  transparent: boolean,
+  shadow: (on: boolean) => void,
+  L: number,
+  panelY: number,
+  left: [string, string, string | null],
+  right: [string, string, string | null],
+) {
+  // tempo e ritmo: um painel com duas metades, cada número cabe na sua
+  const panelX = L;
+  const panelW = CARD_W - L * 2;
+  const panelH = 230;
+  const half = panelW / 2;
+  shadow(false);
+  roundRect(ctx, panelX, panelY, panelW, panelH, 36);
+  ctx.fillStyle = transparent ? "rgba(1,21,16,0.42)" : "rgba(234,246,239,0.045)";
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = transparent ? "rgba(234,246,239,0.18)" : "rgba(234,246,239,0.09)";
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(panelX + half, panelY + 44);
+  ctx.lineTo(panelX + half, panelY + panelH - 44);
+  ctx.stroke();
+
+  const pad = 52;
+  const unitGap = 12;
+  const widthAt = (value: string, unit: string | null, vs: number) => {
+    font(ctx, 750, vs, "semi-expanded");
+    let w = ctx.measureText(value).width;
+    if (unit) {
+      font(ctx, 600, Math.round(vs * 0.42));
+      w += unitGap + ctx.measureText(unit).width;
+    }
+    return w;
+  };
+  // mesmo tamanho para os dois números, o maior que couber nas duas metades
+  let vs = 100;
+  while ((widthAt(left[1], left[2], vs) > half - pad * 2 || widthAt(right[1], right[2], vs) > half - pad * 2) && vs > 56) vs -= 4;
+  const stat = (label: string, value: string, unit: string | null, x: number) => {
+    font(ctx, 500, 38);
+    ctx.fillStyle = transparent ? C.ink : C.muted;
+    ctx.fillText(label, x + pad, panelY + 82);
+    font(ctx, 750, vs, "semi-expanded");
+    ctx.fillStyle = C.ink;
+    const baseY = panelY + 82 + 28 + vs * 0.86;
+    ctx.fillText(value, x + pad, baseY);
+    if (unit) {
+      const vw = ctx.measureText(value).width;
+      font(ctx, 600, Math.round(vs * 0.42));
+      ctx.fillStyle = C.accent;
+      ctx.fillText(unit, x + pad + vw + unitGap, baseY);
+    }
+  };
+  stat(left[0], left[1], left[2], panelX);
+  stat(right[0], right[1], right[2], panelX + half);
+  shadow(true);
+
+}
+
+async function setupCard(canvas: HTMLCanvasElement, style: CardStyle) {
   try {
     await Promise.all([
       document.fonts.load(`800 100px 'Archivo Variable'`),
@@ -162,7 +234,7 @@ export async function drawRunCard(canvas: HTMLCanvasElement, info: RunCardInfo, 
   canvas.width = CARD_W;
   canvas.height = CARD_H;
   const ctx = canvas.getContext("2d");
-  if (!ctx) return;
+  if (!ctx) return null;
   const transparent = style === "transparente";
   ctx.clearRect(0, 0, CARD_W, CARD_H);
 
@@ -195,16 +267,16 @@ export async function drawRunCard(canvas: HTMLCanvasElement, info: RunCardInfo, 
     ctx.shadowOffsetY = on && transparent ? 4 : 0;
   };
   shadow(true);
+  return { ctx, transparent, shadow };
+}
+
+export async function drawRunCard(canvas: HTMLCanvasElement, info: RunCardInfo, style: CardStyle, seed: number) {
+  const setup = await setupCard(canvas, style);
+  if (!setup) return;
+  const { ctx, transparent, shadow } = setup;
   const L = 110;
 
-  // marca
-  drawMark(ctx, L, 290, 92);
-  font(ctx, 700, 50, "expanded");
-  ctx.fillStyle = C.ink;
-  ctx.textBaseline = "middle";
-  ctx.letterSpacing = "10px";
-  ctx.fillText("FORGE", L + 124, 337);
-  ctx.letterSpacing = "0px";
+  drawBrand(ctx, L);
 
   // data
   ctx.textBaseline = "alphabetic";
@@ -226,56 +298,7 @@ export async function drawRunCard(canvas: HTMLCanvasElement, info: RunCardInfo, 
   ctx.fillStyle = C.accent;
   ctx.fillText("km", L + kmW + 22, 560 + size * 0.95);
 
-  // tempo e ritmo: um painel com duas metades, cada número cabe na sua
-  const panelX = L;
-  const panelY = 985;
-  const panelW = CARD_W - L * 2;
-  const panelH = 230;
-  const half = panelW / 2;
-  shadow(false);
-  roundRect(ctx, panelX, panelY, panelW, panelH, 36);
-  ctx.fillStyle = transparent ? "rgba(1,21,16,0.42)" : "rgba(234,246,239,0.045)";
-  ctx.fill();
-  ctx.lineWidth = 2;
-  ctx.strokeStyle = transparent ? "rgba(234,246,239,0.18)" : "rgba(234,246,239,0.09)";
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(panelX + half, panelY + 44);
-  ctx.lineTo(panelX + half, panelY + panelH - 44);
-  ctx.stroke();
-
-  const pad = 52;
-  const unitGap = 12;
-  const widthAt = (value: string, unit: string | null, vs: number) => {
-    font(ctx, 750, vs, "semi-expanded");
-    let w = ctx.measureText(value).width;
-    if (unit) {
-      font(ctx, 600, Math.round(vs * 0.42));
-      w += unitGap + ctx.measureText(unit).width;
-    }
-    return w;
-  };
-  // mesmo tamanho para os dois números, o maior que couber nas duas metades
-  let vs = 100;
-  while ((widthAt(info.time, null, vs) > half - pad * 2 || widthAt(info.pace, "/km", vs) > half - pad * 2) && vs > 56) vs -= 4;
-  const stat = (label: string, value: string, unit: string | null, x: number) => {
-    font(ctx, 500, 38);
-    ctx.fillStyle = transparent ? C.ink : C.muted;
-    ctx.fillText(label, x + pad, panelY + 82);
-    font(ctx, 750, vs, "semi-expanded");
-    ctx.fillStyle = C.ink;
-    const baseY = panelY + 82 + 28 + vs * 0.86;
-    ctx.fillText(value, x + pad, baseY);
-    if (unit) {
-      const vw = ctx.measureText(value).width;
-      font(ctx, 600, Math.round(vs * 0.42));
-      ctx.fillStyle = C.accent;
-      ctx.fillText(unit, x + pad + vw + unitGap, baseY);
-    }
-  };
-  stat("Tempo", info.time, null, panelX);
-  stat("Ritmo", info.pace, "/km", panelX + half);
-  shadow(true);
+  drawStatPanel(ctx, transparent, shadow, L, 985, ["Tempo", info.time, null], ["Ritmo", info.pace, "/km"]);
 
   // percurso
   shadow(false);
@@ -312,4 +335,138 @@ export function canvasToFile(canvas: HTMLCanvasElement, name: string): Promise<F
   return new Promise((resolve) =>
     canvas.toBlob((b) => resolve(b ? new File([b], name, { type: "image/png" }) : null), "image/png"),
   );
+}
+
+/* ---------- Treino de musculação ---------- */
+
+export interface WorkoutCardInfo {
+  date: string;
+  title: string;
+  first: [string, string, string | null];
+  second: [string, string];
+  exercises: { name: string; detail: string; pr: boolean }[];
+  more: number;
+  badge?: string;
+}
+
+export function workoutCardInfo(w: StrengthWorkout, prs: { name: string; kg: number }[] = []): WorkoutCardInfo {
+  const prNames = new Set(prs.map((p) => p.name.toLocaleLowerCase("pt-BR")));
+  const vol = workoutVolume(w);
+  const sets = workoutSets(w);
+  const shown = w.exercises.slice(0, 5);
+  return {
+    date: formatLongDate(w.date),
+    title: w.title,
+    first: vol ? ["Volume", num(vol, 0), "kg"] : ["Exercícios", String(w.exercises.length), null],
+    second: w.durationMin ? ["Duração", formatDurationShort(w.durationMin)] : ["Séries", String(sets)],
+    exercises: shown.map((e) => {
+      const top = topLoad(e.sets);
+      const reps = e.sets.length ? e.sets[0].reps : 0;
+      return {
+        name: e.name.trim(),
+        detail: `${e.sets.length}×${reps}${top ? ` · ${num(top, 1)} kg` : ""}`,
+        pr: prNames.has(e.name.trim().toLocaleLowerCase("pt-BR")),
+      };
+    }),
+    more: Math.max(0, w.exercises.length - shown.length),
+    badge: prs.length ? (prs.length === 1 ? `Recorde no ${prs[0].name}` : `${prs.length} recordes de carga`) : undefined,
+  };
+}
+
+const formatDurationShort = (min: number) => (min >= 60 ? `${Math.floor(min / 60)}h${String(min % 60).padStart(2, "0")}` : `${min} min`);
+
+export async function drawWorkoutCard(canvas: HTMLCanvasElement, info: WorkoutCardInfo, style: CardStyle) {
+  const setup = await setupCard(canvas, style);
+  if (!setup) return;
+  const { ctx, transparent, shadow } = setup;
+  const L = 110;
+  const R = CARD_W - L;
+  drawBrand(ctx, L);
+
+  font(ctx, 500, 44);
+  ctx.fillStyle = transparent ? C.ink : C.muted;
+  ctx.fillText(`Musculação · ${info.date}`, L, 560);
+
+  // título em até duas linhas
+  let size = 128;
+  const lines = (sz: number) => {
+    font(ctx, 800, sz, "expanded");
+    const words = info.title.split(/\s+/);
+    const out: string[] = [];
+    let cur = "";
+    for (const w of words) {
+      const t = cur ? `${cur} ${w}` : w;
+      if (ctx.measureText(t).width > R - L && cur) {
+        out.push(cur);
+        cur = w;
+      } else cur = t;
+    }
+    if (cur) out.push(cur);
+    return out;
+  };
+  let ls = lines(size);
+  while ((ls.length > 2 || ls.some((l) => ctx.measureText(l).width > R - L)) && size > 70) {
+    size -= 6;
+    ls = lines(size);
+  }
+  ctx.fillStyle = C.ink;
+  ls.slice(0, 2).forEach((l, i) => ctx.fillText(l, L - 4, 590 + size * 0.95 + size * 1.04 * i));
+  const titleBottom = 590 + size * 0.95 + size * 1.04 * (Math.min(ls.length, 2) - 1);
+
+  const panelY = Math.max(titleBottom + 70, 850);
+  drawStatPanel(ctx, transparent, shadow, L, panelY, info.first, [info.second[0], info.second[1], null]);
+
+  // exercícios
+  let y = panelY + 230 + 100;
+  shadow(true);
+  for (const e of info.exercises) {
+    font(ctx, 600, 44);
+    ctx.fillStyle = C.ink;
+    let name = e.name;
+    const maxName = R - L - 300;
+    while (ctx.measureText(name).width > maxName && name.length > 4) name = name.slice(0, -2);
+    if (name !== e.name) name = `${name.trimEnd()}…`;
+    ctx.fillText(name, L, y);
+    if (e.pr) {
+      const w = ctx.measureText(name).width;
+      ctx.fillText(" 🔥", L + w, y);
+    }
+    font(ctx, 600, 40, "semi-expanded");
+    ctx.fillStyle = e.pr ? C.accent : transparent ? C.ink : C.muted;
+    ctx.textAlign = "right";
+    ctx.fillText(e.detail, R, y);
+    ctx.textAlign = "left";
+    y += 26;
+    shadow(false);
+    ctx.fillStyle = transparent ? "rgba(234,246,239,0.25)" : "rgba(234,246,239,0.08)";
+    ctx.fillRect(L, y, R - L, 2);
+    shadow(true);
+    y += 68;
+  }
+  if (info.more) {
+    font(ctx, 500, 38);
+    ctx.fillStyle = transparent ? C.ink : C.muted;
+    ctx.fillText(`+ ${info.more} ${info.more === 1 ? "exercício" : "exercícios"}`, L, y);
+    y += 70;
+  }
+
+  if (info.badge && y < 1640) {
+    font(ctx, 700, 46);
+    const text = `🔥 ${info.badge}`;
+    let t = text;
+    while (ctx.measureText(t).width > R - L - 72 && t.length > 8) t = t.slice(0, -2);
+    if (t !== text) t = `${t.trimEnd()}…`;
+    const w = ctx.measureText(t).width + 72;
+    shadow(false);
+    roundRect(ctx, L, y - 20, w, 92, 46);
+    ctx.fillStyle = C.accent;
+    ctx.fill();
+    ctx.fillStyle = C.bg;
+    ctx.fillText(t, L + 36, y + 42);
+    shadow(true);
+  }
+
+  font(ctx, 500, 40);
+  ctx.fillStyle = transparent ? C.ink : C.muted;
+  ctx.fillText("Disciplina se forja todo dia.", L, 1745);
 }

@@ -6,7 +6,7 @@ import type { TrainingData } from "@/lib/domain/types";
 import { deleteTrainingEntry, restoreTrainingEntry } from "@/lib/store/actions";
 import { useForge } from "@/lib/store/forge-store";
 import { useToday } from "@/lib/store/use-clock";
-import { formatDuration, formatLongDate, formatShortDate } from "@/lib/logic/dates";
+import { formatDuration, formatShortDate } from "@/lib/logic/dates";
 import {
   exerciseProgress,
   formatClock,
@@ -15,16 +15,15 @@ import {
   formatPace,
   paceOf,
   bestForDistance,
+  loadPRs,
   runRecords,
   summarizeSets,
   topLoad,
-  trainingWeeks,
   workoutSets,
   workoutVolume,
   type TrainingEntry,
 } from "@/lib/logic/training";
 import { PageHeader, SectionTitle } from "@/components/layout/page-header";
-import { BarChart } from "@/components/ui/bar-chart";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/dialog";
 import { EmptyState, useToast } from "@/components/ui/feedback";
@@ -33,8 +32,9 @@ import { Menu } from "@/components/ui/menu";
 import { cn } from "@/components/ui/cn";
 import { EFFORT_LABEL } from "./effort";
 import { RunFormDialog } from "./run-form";
-import { RunShareDialog, type ShareableRun } from "./run-share";
+import { RunShareDialog, WorkoutShareDialog, type ShareableRun } from "./run-share";
 import { RunProgress } from "./run-progress";
+import { StrengthProgress } from "./strength-progress";
 import { RestFormDialog } from "./rest-form";
 import { WorkoutFormDialog } from "./workout-form";
 import { PlansSection, planToTemplate } from "./plans-section";
@@ -76,12 +76,9 @@ function TrainingContent({ today }: { today: string }) {
   const [repeating, setRepeating] = useState<TrainingData["workouts"][number] | null>(null);
   const [restOpen, setRestOpen] = useState(false);
   const [sharing, setSharing] = useState<ShareableRun | null>(null);
+  const [sharingWorkout, setSharingWorkout] = useState<TrainingData["workouts"][number] | null>(null);
   const [deleting, setDeleting] = useState<TrainingEntry | null>(null);
 
-  const weeks = useMemo(() => trainingWeeks(t, today, 8), [t, today]);
-  const thisWeek = weeks[weeks.length - 1];
-  const weekRange = `${formatShortDate(thisWeek.start)} a ${formatShortDate(thisWeek.end)}`;
-  const chartLabel = (w: (typeof weeks)[number]) => `${Number(w.start.slice(8))}/${Number(w.start.slice(5, 7))}`;
 
   function confirmDelete() {
     if (!deleting) return;
@@ -147,38 +144,8 @@ function TrainingContent({ today }: { today: string }) {
 
           {t.workouts.length > 0 && (
             <>
-              <section aria-labelledby="week-strength">
-                <SectionTitle aside={weekRange}>
-                  <span id="week-strength">Esta semana</span>
-                </SectionTitle>
-                <dl className="mt-3 grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line-soft bg-line-soft sm:grid-cols-3">
-                  <WeekStat
-                    label="Sessões"
-                    value={`${thisWeek.strengthCount} ${thisWeek.strengthCount === 1 ? "sessão" : "sessões"}`}
-                    sub="de musculação"
-                  />
-                  <WeekStat label="Volume" value={thisWeek.strengthVolume ? formatKg(thisWeek.strengthVolume) : "—"} sub={thisWeek.strengthVolume ? "séries × reps × carga" : "Sem carga registrada"} />
-                  <WeekStat label="Descanso" value={`${thisWeek.restDays} ${thisWeek.restDays === 1 ? "dia" : "dias"}`} sub="Recuperação conta" />
-                </dl>
-              </section>
-
-              <section aria-labelledby="evo-strength">
-                <h2 id="evo-strength" className="type-title mb-6 text-[15px]">
-                  Sessões nas últimas 8 semanas
-                </h2>
-                <BarChart
-                  title="Sessões de musculação por semana"
-                  format={(v) => String(Math.round(v))}
-                  data={weeks.map((w, i) => ({
-                    key: w.start,
-                    label: chartLabel(w),
-                    value: w.strengthCount,
-                    highlight: i === weeks.length - 1,
-                    detail: `Semana de ${formatShortDate(w.start)}: ${w.strengthCount} ${w.strengthCount === 1 ? "sessão" : "sessões"}${w.strengthVolume ? `, ${formatKg(w.strengthVolume)} de volume` : ""}`,
-                  }))}
-                />
-                <p className="mt-3 text-xs text-faint">Sessões de musculação em cada semana (segunda a domingo). A barra clara é a semana atual.</p>
-              </section>
+              <StrengthProgress workouts={t.workouts} restDays={t.restDays.map((d) => d.date)} today={today} />
+              <StrengthRecords workouts={t.workouts} />
             </>
           )}
 
@@ -203,6 +170,7 @@ function TrainingContent({ today }: { today: string }) {
                 onNew={() => setEditingWorkout("new")}
                 onEdit={(w) => setEditingWorkout(w)}
                 onRepeat={(w) => setRepeating(w)}
+                onShare={(w) => setSharingWorkout(w)}
                 onDelete={(w) => setDeleting({ kind: "workout", date: w.date, item: w } as TrainingEntry)}
               />
             )}
@@ -220,6 +188,7 @@ function TrainingContent({ today }: { today: string }) {
       )}
 
       <RunShareDialog run={sharing} onClose={() => setSharing(null)} />
+      <WorkoutShareDialog workout={sharingWorkout} onClose={() => setSharingWorkout(null)} />
       <RunFormDialog
         onShare={(r) => setSharing(r)}
         open={editingRun !== null}
@@ -247,35 +216,6 @@ function TrainingContent({ today }: { today: string }) {
         confirmLabel="Excluir"
       />
     </>
-  );
-}
-
-function WeekStat({ label, value, sub, onOpen }: { label: string; value: string; sub: string; onOpen?: () => void }) {
-  const body = (
-    <>
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="type-title num mt-2 text-xl">{value}</dd>
-      <dd className="mt-1 text-xs text-faint">{sub}</dd>
-    </>
-  );
-  if (!onOpen) return <div className="bg-surface px-5 py-4">{body}</div>;
-  return (
-    <div className="bg-surface">
-      <dt className="sr-only">{label}</dt>
-      <dd className="h-full">
-        <button
-          type="button"
-          onClick={onOpen}
-          aria-label={`${label}: ${value}, ${sub}. Ver ${label.toLowerCase()}`}
-          className="group block h-full w-full px-5 py-4 text-left transition-colors hover:bg-surface-2"
-        >
-          <span className="block text-xs text-muted">{label}</span>
-          <span className="type-title num mt-2 block text-xl">{value}</span>
-          <span className="mt-1 block text-xs text-faint">{sub}</span>
-          <span className="mt-2 block text-[11px] text-accent opacity-80 group-hover:opacity-100">Ver {label.toLowerCase()}</span>
-        </button>
-      </dd>
-    </div>
   );
 }
 
@@ -443,14 +383,18 @@ function Strength({
   onEdit,
   onRepeat,
   onDelete,
+  onShare,
 }: {
   workouts: TrainingData["workouts"];
   onNew: () => void;
   onEdit: (w: TrainingData["workouts"][number]) => void;
   onRepeat: (w: TrainingData["workouts"][number]) => void;
   onDelete: (w: TrainingData["workouts"][number]) => void;
+  onShare: (w: TrainingData["workouts"][number]) => void;
 }) {
   const [limit, setLimit] = useState(10);
+  const [open, setOpen] = useState<string | null>(null);
+  const prs = useMemo(() => loadPRs(workouts), [workouts]);
   if (!workouts.length)
     return (
       <EmptyState
@@ -466,79 +410,142 @@ function Strength({
     );
 
   const sorted = [...workouts].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
-  const month = sorted[0].date.slice(0, 7);
-  const thisMonth = workouts.filter((w) => w.date.startsWith(month));
-  const exercisesCount = new Set(workouts.flatMap((w) => w.exercises.map((e) => e.name.trim().toLocaleLowerCase("pt-BR")))).size;
 
   return (
-    <section aria-label="Musculação" className="flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <dl className="grid min-w-0 flex-1 basis-[420px] grid-cols-3 gap-px overflow-hidden rounded-lg border border-line-soft bg-line-soft">
-          <WeekStat label="Sessões" value={String(workouts.length)} sub="no total" />
-          <WeekStat label="No mês" value={String(thisMonth.length)} sub={`${formatKg(thisMonth.reduce((t, w) => t + workoutVolume(w), 0))} de volume`} />
-          <WeekStat label="Exercícios" value={String(exercisesCount)} sub="diferentes" />
-        </dl>
-      </div>
-
-      <ol className="flex flex-col gap-4">
+    <section aria-label="Suas sessões" className="flex flex-col gap-3">
+      <ul className="flex flex-col gap-2.5">
         {sorted.slice(0, limit).map((w) => {
           const vol = workoutVolume(w);
+          const pr = prs.get(w.id);
+          const expanded = open === w.id;
           return (
-            <li key={w.id} className="surface rounded-lg p-5">
-              <div className="flex items-start gap-3">
-                <span className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-md border border-line bg-surface-2 text-accent">
-                  <Dumbbell size={16} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <h3 className="type-title truncate text-[16px]">{w.title}</h3>
-                  <p className="mt-0.5 flex flex-wrap gap-x-3 text-xs text-faint">
-                    <span>{formatLongDate(w.date)}</span>
-                    <span>
-                      {w.exercises.length} exercício{w.exercises.length > 1 ? "s" : ""}, {workoutSets(w)} séries
-                    </span>
-                    {vol > 0 && <span className="num">{formatKg(vol)} de volume</span>}
-                    {w.durationMin && <span>{formatDuration(w.durationMin)}</span>}
-                  </p>
+            <li key={w.id} className="surface rounded-lg">
+              <div className="flex items-center gap-4 px-4 py-3.5 sm:px-5">
+                <div className="flex w-11 shrink-0 flex-col items-center rounded-md bg-surface-2 py-1.5 text-center">
+                  <span className="num text-[18px] font-semibold leading-none text-ink">{Number(w.date.slice(8))}</span>
+                  <span className="mt-1 text-[10.5px] text-muted">{MONTH_SHORT[Number(w.date.slice(5, 7)) - 1]}</span>
                 </div>
-                <Menu
-                  label={`Ações do treino ${w.title}`}
-                  items={[
-                    { label: "Repetir treino", icon: <Copy size={14} />, onSelect: () => onRepeat(w) },
-                    { label: "Editar", icon: <Pencil size={14} />, onSelect: () => onEdit(w) },
-                    { label: "Excluir", icon: <Trash2 size={14} />, onSelect: () => onDelete(w), danger: true },
-                  ]}
-                />
+                <button
+                  type="button"
+                  onClick={() => setOpen(expanded ? null : w.id)}
+                  aria-expanded={expanded}
+                  className="min-w-0 flex-1 text-left"
+                >
+                  <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                    <span className="truncate text-[16px] font-semibold text-ink">{w.title}</span>
+                    {pr && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-accent/12 px-2 py-0.5 text-[11px] font-medium text-accent">
+                        <Trophy size={11} aria-hidden /> {pr.length === 1 ? "Recorde de carga" : `${pr.length} recordes`}
+                      </span>
+                    )}
+                  </p>
+                  <p className="num mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-muted">
+                    <span>
+                      {w.exercises.length} {w.exercises.length === 1 ? "exercício" : "exercícios"}
+                    </span>
+                    <span className="hidden items-center gap-2 sm:inline-flex">
+                      <span aria-hidden className="text-faint">·</span>
+                      {workoutSets(w)} séries
+                    </span>
+                    {vol > 0 && (
+                      <span className="inline-flex items-center gap-2">
+                        <span aria-hidden className="text-faint">·</span>
+                        {formatKg(vol)}
+                      </span>
+                    )}
+                    {w.durationMin && (
+                      <span className="hidden items-center gap-2 sm:inline-flex">
+                        <span aria-hidden className="text-faint">·</span>
+                        {formatDuration(w.durationMin)}
+                      </span>
+                    )}
+                  </p>
+                </button>
+                <div className="flex shrink-0 items-center">
+                  <button
+                    type="button"
+                    aria-label={`Compartilhar treino ${w.title}`}
+                    onClick={() => onShare(w)}
+                    className="inline-flex size-10 items-center justify-center rounded-md text-faint hover:bg-surface-2 hover:text-accent"
+                  >
+                    <Share2 size={17} />
+                  </button>
+                  <Menu
+                    label={`Ações do treino ${w.title}`}
+                    items={[
+                      { label: "Repetir treino", icon: <Copy size={14} />, onSelect: () => onRepeat(w) },
+                      { label: "Editar", icon: <Pencil size={14} />, onSelect: () => onEdit(w) },
+                      { label: "Excluir", icon: <Trash2 size={14} />, onSelect: () => onDelete(w), danger: true },
+                    ]}
+                  />
+                </div>
               </div>
-
-              <ul className="mt-4 flex flex-col divide-y divide-line-soft border-t border-line-soft">
-                {w.exercises.map((e, i) => {
-                  const top = topLoad(e.sets);
-                  return (
-                    <li key={`${e.name}-${i}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1 py-3">
-                      <p className="min-w-0 text-[15px]">{e.name}</p>
-                      <p className="num text-xs text-faint">{top ? `até ${formatKg(top)}` : "peso corporal"}</p>
-                      <p className="num col-span-2 flex flex-wrap gap-x-3 gap-y-0.5 text-[13px] text-muted">
-                        {summarizeSets(e.sets).map((line, k) => (
-                          <span key={k}>{line}</span>
-                        ))}
-                      </p>
-                    </li>
-                  );
-                })}
-              </ul>
-              {w.notes && <p className="mt-3 text-sm text-muted">{w.notes}</p>}
-              <Button size="sm" variant="ghost" icon={<Copy size={14} />} className="mt-3 -ml-2" onClick={() => onRepeat(w)}>
-                Repetir treino
-              </Button>
+              {expanded && (
+                <div className="border-t border-line-soft px-4 pb-4 sm:px-5">
+                  <ul className="flex flex-col divide-y divide-line-soft">
+                    {w.exercises.map((e, i) => {
+                      const top = topLoad(e.sets);
+                      const isPr = pr?.some((p) => p.name.toLocaleLowerCase("pt-BR") === e.name.trim().toLocaleLowerCase("pt-BR"));
+                      return (
+                        <li key={`${e.name}-${i}`} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-0.5 py-3">
+                          <p className="min-w-0 text-[15px]">
+                            {e.name} {isPr && <Trophy size={12} className="inline text-accent" aria-label="recorde" />}
+                          </p>
+                          <p className={cn("num text-xs", isPr ? "text-accent" : "text-faint")}>{top ? `até ${formatKg(top)}` : "peso corporal"}</p>
+                          <p className="num col-span-2 flex flex-wrap gap-x-3 text-[13px] text-muted">
+                            {summarizeSets(e.sets).map((line, k) => (
+                              <span key={k}>{line}</span>
+                            ))}
+                          </p>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                  {w.notes && <p className="mt-2 text-sm text-muted">{w.notes}</p>}
+                  <Button size="sm" variant="ghost" icon={<Copy size={14} />} className="mt-2 -ml-2" onClick={() => onRepeat(w)}>
+                    Repetir treino
+                  </Button>
+                </div>
+              )}
             </li>
           );
         })}
-      </ol>
+      </ul>
       {sorted.length > limit && (
         <Button variant="ghost" size="sm" className="self-start" onClick={() => setLimit((l) => l + 10)}>
           Mostrar mais treinos
         </Button>
       )}
+    </section>
+  );
+}
+
+/** Melhores cargas: os quatro exercícios mais treinados que têm carga registrada. */
+function StrengthRecords({ workouts }: { workouts: TrainingData["workouts"] }) {
+  const list = useMemo(() => exerciseProgress(workouts).filter((e) => e.bestLoadKg !== null).slice(0, 4), [workouts]);
+  if (!list.length) return null;
+  return (
+    <section aria-labelledby="strength-records">
+      <SectionTitle aside={`${workouts.length} ${workouts.length === 1 ? "treino" : "treinos"} desde o início`}>
+        <span id="strength-records">Seus recordes de carga</span>
+      </SectionTitle>
+      <ul className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {list.map((ex) => {
+          const first = ex.sessions.find((x) => x.topLoadKg !== null)?.topLoadKg ?? null;
+          const best = ex.bestLoadKg!;
+          const when = [...ex.sessions].reverse().find((x) => x.topLoadKg === best)?.date;
+          const gain = first !== null && best > first ? best - first : 0;
+          return (
+            <RecordCard
+              key={ex.key}
+              icon={<Trophy size={16} />}
+              label={ex.name}
+              value={formatKg(best)}
+              sub={gain ? `+${formatKg(gain)} desde o início` : when ? formatShortDate(when) : ""}
+            />
+          );
+        })}
+      </ul>
     </section>
   );
 }

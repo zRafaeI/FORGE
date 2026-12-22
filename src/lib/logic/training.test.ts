@@ -3,6 +3,7 @@ import { EMPTY_DATA } from "@/lib/domain/types";
 import { forgeDataSchema, runInputSchema, workoutInputSchema } from "@/lib/domain/schemas";
 import { addRun, addWorkout, deleteTrainingEntry, setRestDay } from "@/lib/store/actions";
 import {
+  loadPRs,
   bestForDistance,
   exerciseProgress,
   formatClock,
@@ -130,5 +131,22 @@ describe("bestForDistance", () => {
     const b = bestForDistance([run("a", 5, 1800), run("b", 7, 2380), run("c", 3, 600)], 5)!;
     expect(b.run.id).toBe("b");
     expect(b.sec).toBe(1700);
+  });
+});
+
+describe("loadPRs", () => {
+  const w = (id: string, date: string, kg: number) => ({
+    id,
+    date,
+    title: "Peito",
+    exercises: [{ name: "Supino reto", sets: [{ reps: 10, loadKg: kg }] }],
+    createdAt: `${date}T10:00:00Z`,
+  });
+  it("marca só quando passa da melhor carga anterior", () => {
+    const prs = loadPRs([w("a", "2026-12-01", 20), w("b", "2026-12-08", 22), w("c", "2026-12-15", 21), w("d", "2026-12-22", 25)]);
+    expect(prs.has("a")).toBe(false);
+    expect(prs.get("b")).toEqual([{ name: "Supino reto", kg: 22 }]);
+    expect(prs.has("c")).toBe(false);
+    expect(prs.get("d")?.[0].kg).toBe(25);
   });
 });

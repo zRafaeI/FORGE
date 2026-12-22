@@ -2,44 +2,94 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Download, Share2 } from "lucide-react";
-import type { Run } from "@/lib/domain/types";
+import type { Run, StrengthWorkout } from "@/lib/domain/types";
+import { loadPRs } from "@/lib/logic/training";
 import { useForge } from "@/lib/store/forge-store";
 import { Dialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Segmented } from "@/components/ui/form";
 import { useToast } from "@/components/ui/feedback";
-import { canvasToFile, drawRunCard, runCardInfo, type CardStyle } from "./run-card";
+import { canvasToFile, drawRunCard, drawWorkoutCard, runCardInfo, workoutCardInfo, type CardStyle } from "./run-card";
 
 export type ShareableRun = Pick<Run, "date" | "distanceKm" | "durationSec">;
 
 /** Gera a imagem da corrida para postar no Stories. */
 export function RunShareDialog({ run, onClose }: { run: ShareableRun | null; onClose: () => void }) {
   const { data } = useForge();
+  return (
+    <ImageShareDialog
+      open={run !== null}
+      onClose={onClose}
+      title="Compartilhar corrida"
+      fileBase={run ? `forge-corrida-${run.date}` : "forge-corrida"}
+      depsKey={run ? `${run.date}-${run.distanceKm}-${run.durationSec}-${data.training.runs.length}` : ""}
+      draw={(c, style) => {
+        if (!run) return Promise.resolve();
+        const seed = Math.round(run.distanceKm * 1000) + run.durationSec + Number(run.date.replaceAll("-", ""));
+        return drawRunCard(c, runCardInfo(run, data.training), style, seed);
+      }}
+    />
+  );
+}
+
+/** Gera a imagem do treino de musculação para postar no Stories. */
+export function WorkoutShareDialog({ workout, onClose }: { workout: StrengthWorkout | null; onClose: () => void }) {
+  const { data } = useForge();
+  return (
+    <ImageShareDialog
+      open={workout !== null}
+      onClose={onClose}
+      title="Compartilhar treino"
+      fileBase={workout ? `forge-treino-${workout.date}` : "forge-treino"}
+      depsKey={workout ? `${workout.id}-${data.training.workouts.length}` : ""}
+      draw={(c, style) => {
+        if (!workout) return Promise.resolve();
+        const prs = loadPRs(data.training.workouts).get(workout.id) ?? [];
+        return drawWorkoutCard(c, workoutCardInfo(workout, prs), style);
+      }}
+    />
+  );
+}
+
+function ImageShareDialog({
+  open,
+  onClose,
+  title,
+  fileBase,
+  depsKey,
+  draw,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  fileBase: string;
+  depsKey: string;
+  draw: (c: HTMLCanvasElement, style: CardStyle) => Promise<void>;
+}) {
   const toast = useToast();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [style, setStyle] = useState<CardStyle>("fundo");
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const drawRef = useRef(draw);
+  drawRef.current = draw;
 
   useEffect(() => {
-    if (!run) return;
+    if (!open) {
+      setPreview(null);
+      return;
+    }
     let alive = true;
     const c = canvasRef.current ?? document.createElement("canvas");
-    const seed = Math.round(run.distanceKm * 1000) + run.durationSec + Number(run.date.replaceAll("-", ""));
-    drawRunCard(c, runCardInfo(run, data.training), style, seed).then(() => {
+    drawRef.current(c, style).then(() => {
       if (alive) setPreview(c.toDataURL("image/png"));
     });
     return () => {
       alive = false;
     };
-  }, [run, style, data.training]);
+  }, [open, style, depsKey]);
 
-  useEffect(() => {
-    if (!run) setPreview(null);
-  }, [run]);
-
-  const fileName = run ? `forge-corrida-${run.date}${style === "transparente" ? "-transparente" : ""}.png` : "forge-corrida.png";
-
+  const fileName = `${fileBase}${style === "transparente" ? "-transparente" : ""}.png`;
   async function getFile() {
     const c = canvasRef.current;
     return c ? canvasToFile(c, fileName) : null;
@@ -73,9 +123,9 @@ export function RunShareDialog({ run, onClose }: { run: ShareableRun | null; onC
 
   return (
     <Dialog
-      open={run !== null}
+      open={open}
       onClose={onClose}
-      title="Compartilhar corrida"
+      title={title}
       description="Uma imagem no tamanho do Stories, pronta para postar."
       footer={
         <>
@@ -106,7 +156,7 @@ export function RunShareDialog({ run, onClose }: { run: ShareableRun | null; onC
         >
           {preview ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={preview} alt="Prévia da imagem da corrida" className="size-full object-cover" />
+            <img src={preview} alt="Prévia da imagem" className="size-full object-cover" />
           ) : (
             <div className="size-full animate-pulse" aria-hidden />
           )}

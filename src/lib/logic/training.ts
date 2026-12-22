@@ -169,6 +169,28 @@ export function bestForDistance(runs: Run[], km: number): { run: Run; sec: numbe
   return { run, sec: Math.round(paceOf(run) * km) };
 }
 
+/**
+ * Recordes de carga batidos em cada treino: exercícios em que a maior carga
+ * da sessão passou da melhor marca anterior. A primeira vez de um exercício não conta.
+ */
+export function loadPRs(workouts: StrengthWorkout[]): Map<string, { name: string; kg: number }[]> {
+  const best = new Map<string, number>();
+  const out = new Map<string, { name: string; kg: number }[]>();
+  const sorted = [...workouts].sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt));
+  for (const w of sorted) {
+    for (const ex of w.exercises) {
+      const loads = ex.sets.map((x) => x.loadKg).filter((l): l is number => l !== undefined);
+      if (!loads.length) continue;
+      const top = Math.max(...loads);
+      const key = exerciseKey(ex.name);
+      const prev = best.get(key);
+      if (prev !== undefined && top > prev) out.set(w.id, [...(out.get(w.id) ?? []), { name: ex.name.trim(), kg: top }]);
+      if (prev === undefined || top > prev) best.set(key, top);
+    }
+  }
+  return out;
+}
+
 /* ---------- Linha do tempo ---------- */
 
 export type TrainingEntry =

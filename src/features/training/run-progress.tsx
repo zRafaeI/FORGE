@@ -8,12 +8,12 @@ import { formatKm, formatPace, weekStart } from "@/lib/logic/training";
 import { Segmented } from "@/components/ui/form";
 import { cn } from "@/components/ui/cn";
 
-type Period = "semana" | "4" | "8";
+export type Period = "semana" | "4" | "8";
 
-const DAY_LABEL = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+export const DAY_LABEL = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 const km1 = (v: number) => (Math.round(v * 10) / 10).toLocaleString("pt-BR");
 
-interface Bar {
+export interface Bar {
   key: string;
   label: string;
   value: number;
@@ -143,7 +143,15 @@ export function RunProgress({ runs, restDays = [], today }: { runs: Run[]; restD
 }
 
 /** Linha suave com área preenchida. Na semana, mostra o acumulado (a linha sobe a cada corrida). */
-function LineArea({ bars: input, cumulative }: { bars: Bar[]; cumulative: boolean }) {
+export function LineArea({
+  bars: input,
+  cumulative,
+  fmt = km1,
+}: {
+  bars: Bar[];
+  cumulative: boolean;
+  fmt?: (v: number) => string;
+}) {
   let bars = input;
   const ref = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(640);
@@ -229,7 +237,7 @@ function LineArea({ bars: input, cumulative }: { bars: Bar[]; cumulative: boolea
                   fontWeight={isNow ? 700 : 500}
                   fill={isNow ? "var(--color-ink)" : "var(--color-muted)"}
                 >
-                  {km1(p.v)}
+                  {fmt(p.v)}
                 </text>
               )}
             </g>
@@ -256,7 +264,7 @@ function LineArea({ bars: input, cumulative }: { bars: Bar[]; cumulative: boolea
   );
 }
 
-function MiniStat({ label, value }: { label: string; value: string }) {
+export function MiniStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="min-w-0">
       <dt className="truncate text-[12px] text-faint">{label}</dt>
