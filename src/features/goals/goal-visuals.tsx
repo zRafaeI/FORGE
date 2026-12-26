@@ -1,12 +1,20 @@
 "use client";
 
-import { BookOpen, Dumbbell, Flame, Footprints, Hash, ListChecks, Target } from "lucide-react";
+import { BookOpen, Briefcase, Dumbbell, Flame, Footprints, GraduationCap, HandHeart, Hash, HeartPulse, ListChecks, Sparkles, Target, Wallet } from "lucide-react";
 import type { Goal } from "@/lib/domain/types";
-import { formatAmount, type GoalProgress } from "@/lib/logic/goals";
+import { formatAmount, withUnit, type GoalProgress } from "@/lib/logic/goals";
 import { cn } from "@/components/ui/cn";
 import { useAppear, useCountUp } from "@/features/dashboard/day-summary";
 
+const AREA_ICON = { financas: Wallet, saude: HeartPulse, estudos: GraduationCap, carreira: Briefcase, pessoal: Sparkles, fe: HandHeart, treino: Dumbbell } as const;
+
 export function GoalIcon({ goal, size = 16 }: { goal: Goal; size?: number }) {
+  if (goal.kind === "auto" && (goal.metric === "km" || goal.metric === "corridas")) return <Footprints size={size} aria-hidden />;
+  if (goal.kind === "count" && /livro|leitura|ler/i.test(`${goal.unit} ${goal.title}`)) return <BookOpen size={size} aria-hidden />;
+  if (goal.area) {
+    const I = AREA_ICON[goal.area];
+    return <I size={size} aria-hidden />;
+  }
   if (goal.kind === "steps") return <ListChecks size={size} aria-hidden />;
   if (goal.kind === "count") return /livro|leitura|ler/i.test(`${goal.unit} ${goal.title}`) ? <BookOpen size={size} aria-hidden /> : <Hash size={size} aria-hidden />;
   if (goal.metric === "treinos") return <Dumbbell size={size} aria-hidden />;
@@ -24,9 +32,9 @@ export function statusText(p: GoalProgress): string {
     case "ahead":
       return "Adiantada";
     case "on":
-      return "No ritmo";
+      return p.target === 1 && !p.unit ? "Em aberto" : "No ritmo";
     case "behind":
-      return `${formatAmount(Math.ceil(p.unit === "km" ? p.gap * 10 : p.gap) / (p.unit === "km" ? 10 : 1), p.unit)} ${p.unit} atrás`;
+      return `${withUnit(Math.ceil(p.unit === "km" ? p.gap * 10 : p.gap) / (p.unit === "km" ? 10 : 1), p.unit)} atrás`;
     case "late":
       return "O prazo passou";
   }
@@ -104,4 +112,10 @@ export function YearRing({ avg, expected, size = 104, label = "das metas" }: { a
       </div>
     </div>
   );
+}
+
+/** "313,9 / 1.000 km", "R$ 2.500 / R$ 10.000", ou o estado de uma conquista simples. */
+export function amountText(p: GoalProgress, sep = " / "): string {
+  if (p.target === 1 && !p.unit) return p.current ? "Feita" : "A conquistar";
+  return `${formatAmount(p.current, p.unit)}${sep}${withUnit(p.target, p.unit)}`;
 }

@@ -412,6 +412,8 @@ const goalSchema = z.object({
   count: z.number().min(0).max(1_000_000).optional(),
   unit: z.string().trim().max(24).optional(),
   steps: z.array(z.object({ id: z.string(), title: z.string().trim().min(1).max(80), doneOn: z.string().max(10).optional() })).max(20).optional(),
+  doneOn: z.string().max(10).optional(),
+  area: z.enum(["financas", "saude", "estudos", "carreira", "pessoal", "fe", "treino"]).optional(),
   why: z.string().trim().max(160).optional(),
   createdAt: z.string(),
   updatedAt: z.string(),

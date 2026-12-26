@@ -1,17 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check, Minus, Pencil, Plus, Target, Trash2 } from "lucide-react";
+import { Check, Pencil, Plus, Target, Trash2, Trophy } from "lucide-react";
 import type { Goal } from "@/lib/domain/types";
 import { useForge } from "@/lib/store/forge-store";
 import { useToday } from "@/lib/store/use-clock";
-import { activeGoals, formatAmount, goalEnd, goalProgress, goalsSummary, GOAL_IDEAS, METRICS } from "@/lib/logic/goals";
-import { archiveGoal, bumpGoal, saveGoal, toggleGoalStep } from "@/lib/store/actions";
+import { activeGoals, AREAS, formatAmount, goalEnd, goalProgress, goalsSummary, GOAL_IDEAS, isMoney, METRICS, withUnit } from "@/lib/logic/goals";
+import { archiveGoal, bumpGoal, saveGoal, toggleGoalDone, toggleGoalStep } from "@/lib/store/actions";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button, IconButton } from "@/components/ui/button";
 import { useToast } from "@/components/ui/feedback";
 import { cn } from "@/components/ui/cn";
-import { GoalBar, GoalIcon, StatusChip, YearRing } from "./goal-visuals";
+import { amountText, GoalBar, GoalIcon, StatusChip, YearRing } from "./goal-visuals";
+import { Input } from "@/components/ui/form";
 import { GoalDialog, type GoalSeed } from "./goal-form";
 import { planYear } from "./goals-card";
 import { useShortcut } from "@/lib/use-shortcut";
@@ -62,7 +63,7 @@ function GoalsContent({ today }: { today: string }) {
             </span>
             <h2 className="type-title mt-4 text-[22px] text-ink">O que você vai conquistar em {year}?</h2>
             <p className="mt-2 text-[14.5px] leading-relaxed text-muted">
-              Escolha de 3 a 5 metas. As de corrida, treino e dias fechados o FORGE conta sozinho. As outras você marca conforme avança.
+              Pode ser qualquer coisa: limpar o nome, guardar dinheiro, entrar na faculdade, tirar a CNH, correr mais. Escolha de 3 a 5 e acompanhe o seu ritmo o ano todo.
             </p>
             <p className="mt-5 text-[13px] font-medium text-muted">Comece por uma ideia ou crie a sua</p>
             <div className="mt-2 flex flex-wrap gap-2">
@@ -86,13 +87,13 @@ function GoalsContent({ today }: { today: string }) {
       ) : (
         <>
           <section className="goals-card surface relative overflow-hidden rounded-lg p-5 sm:p-6" aria-label="Resumo das metas">
-            <div className="relative flex flex-wrap items-center gap-5 sm:gap-8">
+            <div className="relative flex flex-col items-center gap-5 sm:flex-row sm:gap-8">
               <YearRing avg={s.avg} expected={s.expected} size={132} label={`de ${year}`} />
-              <div className="grid min-w-0 flex-1 grid-cols-3 gap-3">
+              <div className="grid w-full min-w-0 flex-1 grid-cols-3 gap-2 sm:gap-3">
                 <Stat label="No ritmo" value={`${s.good}/${goals.length}`} />
-                <Stat label="Conquistadas" value={String(s.done)} />
+                <Stat label="Conquistas" value={String(s.done)} />
                 <Stat label={soon ? "Começa em" : "Faltam"} value={soon ? `${Math.round((Date.parse(`${year}-01-01`) - Date.parse(today)) / 864e5)} d` : `${daysLeft} d`} />
-                <p className="col-span-3 text-[12.5px] text-muted">
+                <p className="col-span-3 text-center text-[12.5px] text-muted sm:text-left">
                   O anel mostra quanto você já fez das metas. O ponto é onde o ano está: {soon ? `começa em 1º de janeiro` : `${Math.round(s.expected * 100)}% de ${year} já passou`}.
                 </p>
               </div>
@@ -109,6 +110,11 @@ function GoalsContent({ today }: { today: string }) {
                   onRemove={() => remove(goal)}
                   onBump={(n) => update((d) => bumpGoal(d, goal.id, n))}
                   onStep={(id) => update((d) => toggleGoalStep(d, goal.id, id, today))}
+                  onDone={() => {
+                    const was = !!goal.doneOn;
+                    update((d) => toggleGoalDone(d, goal.id, today));
+                    if (!was) toast({ message: `Conquistada: ${goal.title}! 🏆` });
+                  }}
                   p={p}
                 />
               </li>
@@ -152,6 +158,7 @@ function GoalCard({
   onRemove,
   onBump,
   onStep,
+  onDone,
 }: {
   goal: Goal;
   p: ReturnType<typeof goalProgress>;
@@ -161,8 +168,24 @@ function GoalCard({
   onRemove: () => void;
   onBump: (n: number) => void;
   onStep: (id: string) => void;
+  onDone: () => void;
 }) {
-  const kindLabel = goal.kind === "auto" && goal.metric ? `Automática · ${METRICS[goal.metric].label.toLocaleLowerCase("pt-BR")}` : goal.kind === "count" ? "Contador" : "Conquista com etapas";
+  const [amount, setAmount] = useState("");
+  const kindLabel = [
+    goal.area ? AREAS[goal.area] : null,
+    goal.kind === "auto" && goal.metric ? `Automática · ${METRICS[goal.metric].label.toLocaleLowerCase("pt-BR")}` : goal.kind === "count" ? "Número" : goal.steps?.length ? "Conquista com etapas" : "Conquista",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const simple = goal.kind === "steps" && !goal.steps?.length;
+  const big = goal.kind === "count" && ((goal.target ?? 0) > 100 || isMoney(goal.unit ?? ""));
+  const addAmount = () => {
+    const v = Number(amount.replace(/\./g, "").replace(",", "."));
+    if (v > 0) {
+      onBump(v);
+      setAmount("");
+    }
+  };
   const running = p.status !== "soon" && p.status !== "done" && today <= goalEnd(goal);
   return (
     <article className="surface flex h-full flex-col rounded-lg p-5">
@@ -187,31 +210,76 @@ function GoalCard({
         </div>
       </div>
 
-      <div className="mt-4 flex items-end justify-between gap-3">
-        <p className="num text-[13px] text-muted">
-          <span className="text-[24px] font-semibold text-ink">{formatAmount(p.current, p.unit)}</span> de {formatAmount(p.target, p.unit)} {p.unit}
-        </p>
-        <StatusChip p={p} />
-      </div>
-      <div className="mt-2.5">
-        <GoalBar p={p} delay={120 + index * 120} tall />
-      </div>
-      {running && goal.kind !== "steps" && (
-        <p className="num mt-2 text-[12px] text-faint">
-          Hoje o esperado era {formatAmount(p.expected * p.target, p.unit)} {p.unit} · {Math.round(p.pct * 100)}% feito
-        </p>
+      {simple ? (
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <p className="text-[13.5px] text-muted">{p.current ? `Conquistada em ${goal.doneOn?.slice(8)}/${goal.doneOn?.slice(5, 7)}` : p.status === "soon" ? `Vale a partir de 1º de janeiro` : `${p.daysLeft} dias até o prazo`}</p>
+          <StatusChip p={p} />
+        </div>
+      ) : (
+        <>
+          <div className="mt-4 flex items-end justify-between gap-3">
+            <p className="num text-[13px] text-muted">
+              <span className="text-[24px] font-semibold text-ink">{formatAmount(p.current, p.unit)}</span> de {withUnit(p.target, p.unit)}
+            </p>
+            <StatusChip p={p} />
+          </div>
+          <div className="mt-2.5">
+            <GoalBar p={p} delay={120 + index * 120} tall />
+          </div>
+          {running && goal.kind !== "steps" && (
+            <p className="num mt-2 text-[12px] text-faint">
+              Hoje o esperado era {withUnit(p.expected * p.target, p.unit)} · {Math.round(p.pct * 100)}% feito
+            </p>
+          )}
+        </>
+      )}
+      {simple && (
+        <Button
+          variant={p.current ? "secondary" : "primary"}
+          className="mt-4 self-start"
+          icon={p.current ? <Check size={16} strokeWidth={3} /> : <Trophy size={16} />}
+          onClick={onDone}
+          aria-pressed={!!p.current}
+        >
+          {p.current ? "Conquistada" : "Conquistei!"}
+        </Button>
       )}
 
-      {goal.kind === "count" && (
-        <div className="mt-4 flex items-center gap-2">
-          <Button size="sm" variant="secondary" icon={<Minus size={15} />} onClick={() => onBump(-1)} disabled={!goal.count} aria-label={`Tirar 1 de ${goal.title}`} />
-          <Button size="sm" variant="primary" icon={<Plus size={15} strokeWidth={2.8} />} onClick={() => onBump(1)}>
-            Marcar +1 {goal.unit ? singular(goal.unit) : ""}
-          </Button>
-        </div>
-      )}
+      {goal.kind === "count" &&
+        (big ? (
+          <form
+            className="mt-4 flex items-center gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              addAmount();
+            }}
+          >
+            <Input
+              className="h-8 w-32"
+              inputMode="decimal"
+              aria-label={`Quanto somar em ${goal.title}`}
+              placeholder={isMoney(goal.unit ?? "") ? "R$ 200" : "Quanto?"}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+            />
+            <Button size="sm" variant="primary" type="submit" icon={<Plus size={15} strokeWidth={2.8} />}>
+              Somar
+            </Button>
+          </form>
+        ) : (
+          <div className="mt-4 flex items-center gap-2">
+            <Button size="sm" variant="primary" icon={<Plus size={15} strokeWidth={2.8} />} onClick={() => onBump(1)}>
+              Marcar +1 {goal.unit ? singular(goal.unit) : ""}
+            </Button>
+            {!!goal.count && (
+              <Button size="sm" variant="ghost" onClick={() => onBump(-1)}>
+                Desfazer 1
+              </Button>
+            )}
+          </div>
+        ))}
       {goal.kind === "steps" && (
-        <ul className="mt-4 divide-y divide-line-soft border-t border-line-soft">
+        <ul className={cn("mt-4 divide-y divide-line-soft border-t border-line-soft", !goal.steps?.length && "hidden")}>
           {(goal.steps ?? []).map((st) => (
             <li key={st.id}>
               <button type="button" onClick={() => onStep(st.id)} aria-pressed={!!st.doneOn} className="flex w-full items-center gap-3 py-2.5 text-left text-[14px]">

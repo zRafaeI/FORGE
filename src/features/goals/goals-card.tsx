@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { ChevronRight, Target } from "lucide-react";
 import type { ForgeData } from "@/lib/domain/types";
-import { activeGoals, formatAmount, goalsSummary, GOAL_IDEAS } from "@/lib/logic/goals";
+import { activeGoals, goalsSummary, GOAL_IDEAS } from "@/lib/logic/goals";
 import { diffDays } from "@/lib/logic/dates";
-import { GoalBar, GoalIcon, StatusChip, YearRing } from "./goal-visuals";
+import { amountText, GoalBar, GoalIcon, StatusChip, YearRing } from "./goal-visuals";
 
 export const planYear = (today: string) => Number(today.slice(0, 4)) + (today.slice(5, 7) === "12" ? 1 : 0);
 
@@ -27,7 +27,7 @@ export function GoalsCard({ data, today }: { data: ForgeData; today: string }) {
             <p className="type-title text-[17px] text-ink">O que você vai conquistar em {year}?</p>
             <p className="mt-1 text-[13.5px] text-muted">Defina suas metas do ano. O FORGE acompanha o seu ritmo todos os dias.</p>
             <div className="mt-3 flex flex-wrap gap-1.5">
-              {GOAL_IDEAS.slice(0, 4).map((i) => (
+              {[GOAL_IDEAS[0], GOAL_IDEAS[1], GOAL_IDEAS[2], GOAL_IDEAS[5]].map((i) => (
                 <span key={i.title} className="rounded-full border border-line px-2.5 py-1 text-[12px] text-muted">
                   {i.title}
                 </span>
@@ -75,14 +75,14 @@ export function GoalsCard({ data, today }: { data: ForgeData; today: string }) {
               </span>
               <span className="min-w-0 flex-1 truncate text-[14px] text-ink">{goal.title}</span>
               <span className="num hidden shrink-0 text-[12.5px] text-muted sm:inline">
-                {formatAmount(p.current, p.unit)} / {formatAmount(p.target, p.unit)} {p.unit}
+                {amountText(p)}
               </span>
               <StatusChip p={p} />
             </div>
             <div className="pl-[38px]">
               <GoalBar p={p} delay={200 + i * 140} />
               <p className="num mt-1 text-[11.5px] text-faint sm:hidden">
-                {formatAmount(p.current, p.unit)} de {formatAmount(p.target, p.unit)} {p.unit}
+                {amountText(p, " de ")}
               </p>
             </div>
           </li>

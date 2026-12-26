@@ -460,6 +460,7 @@ export interface ForgeData {
 /** O que o app conta sozinho numa meta automática. */
 export type GoalMetric = "km" | "corridas" | "treinos" | "dias-fechados";
 export type GoalKind = "auto" | "count" | "steps";
+export type GoalArea = "financas" | "saude" | "estudos" | "carreira" | "pessoal" | "fe" | "treino";
 
 export interface GoalStep {
   id: string;
@@ -484,6 +485,10 @@ export interface Goal {
   unit?: string;
   /** Conquista com etapas. */
   steps?: GoalStep[];
+  /** Conquista sem etapas: o dia em que foi marcada como feita. */
+  doneOn?: DateKey;
+  /** Área da vida (define o ícone). */
+  area?: GoalArea;
   /** O porquê da meta, em palavras da pessoa. */
   why?: string;
   createdAt: string;

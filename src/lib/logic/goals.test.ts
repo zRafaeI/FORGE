@@ -46,3 +46,16 @@ describe("goalProgress", () => {
     expect(forgeDataSchema.safeParse(d).success).toBe(true);
   });
 });
+
+describe("metas de qualquer tipo", () => {
+  it("conquista sem etapas: em aberto até marcar", () => {
+    const g = base({ kind: "steps", title: "Limpar meu nome", area: "financas" });
+    expect(goalProgress(g, EMPTY_DATA, "2027-05-01").status).toBe("on");
+    expect(goalProgress({ ...g, doneOn: "2027-05-02" }, EMPTY_DATA, "2027-05-03").status).toBe("done");
+  });
+  it("dinheiro aparece em reais", async () => {
+    const { withUnit } = await import("./goals");
+    expect(withUnit(2500, "reais")).toBe("R$ 2.500");
+    expect(withUnit(3, "livros")).toBe("3 livros");
+  });
+});

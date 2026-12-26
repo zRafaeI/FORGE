@@ -748,6 +748,12 @@ export function bumpGoal(data: ForgeData, id: string, delta: number, now = new D
   return { ...data, goals: (data.goals ?? []).map((g) => (g.id === id ? { ...g, count: Math.max(0, (g.count ?? 0) + delta), updatedAt: iso } : g)) };
 }
 
+/** Conquista sem etapas: marca ou desmarca como feita. */
+export function toggleGoalDone(data: ForgeData, id: string, today: string, now = new Date()): ForgeData {
+  const iso = now.toISOString();
+  return { ...data, goals: (data.goals ?? []).map((g) => (g.id === id ? { ...g, doneOn: g.doneOn ? undefined : today, updatedAt: iso } : g)) };
+}
+
 export function toggleGoalStep(data: ForgeData, id: string, stepId: string, today: string, now = new Date()): ForgeData {
   const iso = now.toISOString();
   return {

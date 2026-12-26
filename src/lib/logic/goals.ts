@@ -1,4 +1,4 @@
-import type { DateKey, ForgeData, Goal, GoalMetric } from "@/lib/domain/types";
+import type { DateKey, ForgeData, Goal, GoalArea, GoalMetric } from "@/lib/domain/types";
 import { diffDays } from "./dates";
 
 export const METRICS: Record<GoalMetric, { label: string; unit: string; one: string }> = {
@@ -61,9 +61,15 @@ export function goalProgress(g: Goal, data: ForgeData, today: DateKey): GoalProg
     unit = g.unit?.trim() || "vezes";
   } else {
     const steps = g.steps ?? [];
-    current = steps.filter((s) => s.doneOn).length;
-    target = Math.max(1, steps.length);
-    unit = "etapas";
+    if (steps.length) {
+      current = steps.filter((s) => s.doneOn).length;
+      target = steps.length;
+      unit = "etapas";
+    } else {
+      current = g.doneOn ? 1 : 0;
+      target = 1;
+      unit = "";
+    }
   }
   const total = Math.max(1, diffDays(start, end) + 1);
   const passed = today < start ? 0 : Math.min(total, diffDays(start, today) + 1);
@@ -78,7 +84,8 @@ export function goalProgress(g: Goal, data: ForgeData, today: DateKey): GoalProg
   else if (today < start) status = "soon";
   else if (today > end) status = "late";
   else if (current >= need * 1.1 && current - need >= Math.min(1, target * 0.05)) status = "ahead";
-  else if (gap < (g.kind === "auto" && g.metric === "km" ? 0.5 : 1) || current >= need) status = "on";
+  else if (g.kind === "steps" && !(g.steps ?? []).length) status = "on";
+  else if (gap < (g.kind === "auto" && g.metric === "km" ? 0.5 : Math.max(1, target * 0.005)) || current >= need) status = "on";
   else status = "behind";
   return { current, target, pct, expected, status, gap, unit, daysLeft, startsIn };
 }
@@ -96,16 +103,38 @@ export function goalsSummary(goals: Goal[], data: ForgeData, today: DateKey) {
   return { list, avg, good, done, expected };
 }
 
+export const isMoney = (unit: string) => /^(r\$|reais|real)$/i.test(unit.trim());
+
 export function formatAmount(n: number, unit: string): string {
-  const v = unit === "km" ? Math.round(n * 10) / 10 : Math.floor(n);
+  if (isMoney(unit)) return `R$ ${Math.floor(n).toLocaleString("pt-BR")}`;
+  const v = unit === "km" || !Number.isInteger(n) ? Math.round(n * 10) / 10 : Math.floor(n);
   return v.toLocaleString("pt-BR");
 }
 
-/** Sugestões para começar rápido. */
-export const GOAL_IDEAS: { title: string; kind: Goal["kind"]; metric?: GoalMetric; target?: number; unit?: string; steps?: string[] }[] = [
-  { title: "Correr 1.000 km", kind: "auto", metric: "km", target: 1000 },
-  { title: "200 treinos na academia", kind: "auto", metric: "treinos", target: 200 },
-  { title: "Fechar 300 dias", kind: "auto", metric: "dias-fechados", target: 300 },
-  { title: "Ler 12 livros", kind: "count", target: 12, unit: "livros" },
-  { title: "Entrar na faculdade", kind: "steps", steps: ["Escolher o curso", "Fazer a inscrição", "Fazer a prova", "Fazer a matrícula"] },
+/** Número com a unidade: "313,9 km", "R$ 2.500", "3 livros". */
+export function withUnit(n: number, unit: string): string {
+  if (isMoney(unit)) return formatAmount(n, unit);
+  return unit ? `${formatAmount(n, unit)} ${unit}` : formatAmount(n, unit);
+}
+
+export const AREAS: Record<GoalArea, string> = {
+  financas: "Finanças",
+  saude: "Saúde",
+  estudos: "Estudos",
+  carreira: "Carreira",
+  pessoal: "Pessoal",
+  fe: "Fé",
+  treino: "Treino",
+};
+
+/** Sugestões para começar rápido (de várias áreas). */
+export const GOAL_IDEAS: { title: string; kind: Goal["kind"]; area: GoalArea; metric?: GoalMetric; target?: number; unit?: string; steps?: string[] }[] = [
+  { title: "Limpar meu nome", kind: "steps", area: "financas", steps: ["Consultar as dívidas", "Negociar", "Pagar o acordo"] },
+  { title: "Guardar R$ 10.000", kind: "count", area: "financas", target: 10000, unit: "reais" },
+  { title: "Entrar na faculdade", kind: "steps", area: "estudos", steps: ["Escolher o curso", "Fazer a inscrição", "Fazer a prova", "Fazer a matrícula"] },
+  { title: "Ler 12 livros", kind: "count", area: "estudos", target: 12, unit: "livros" },
+  { title: "Tirar a CNH", kind: "steps", area: "pessoal", steps: ["Exames", "Aulas teóricas", "Prova teórica", "Aulas práticas", "Prova prática"] },
+  { title: "Correr 1.000 km", kind: "auto", area: "treino", metric: "km", target: 1000 },
+  { title: "200 treinos na academia", kind: "auto", area: "treino", metric: "treinos", target: 200 },
+  { title: "Fechar 300 dias", kind: "auto", area: "pessoal", metric: "dias-fechados", target: 300 },
 ];
