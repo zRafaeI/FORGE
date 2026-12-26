@@ -6,10 +6,13 @@ import { challengesAvailable } from "@/lib/challenges/client";
 import { PalavraRing } from "./palavra-ring";
 import { PalavraAnswerBox } from "./palavra-answer";
 import { usePalavra } from "./use-palavra";
+import { useIsAdmin } from "./use-admin";
 
 /** Card do Palavra de Ferro no Dashboard (ou o convite, na virada do ano). */
 export function PalavraCard({ today }: { today: string }) {
+  const admin = useIsAdmin();
   const { view, answer, setPromise } = usePalavra(today);
+  if (!admin) return null;
   if (!view) {
     if (!challengesAvailable || today < "2026-12-20" || today > "2027-01-15") return null;
     return (

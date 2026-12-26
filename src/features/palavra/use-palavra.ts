@@ -7,6 +7,7 @@ import { palavraChallenge, palavraView, tomorrowHint, type PalavraAnswer } from 
 import { setPalavraAnswer, setPromiseFor } from "@/lib/store/actions";
 import { challengesAvailable, groupProgress } from "@/lib/challenges/client";
 import type { DateKey } from "@/lib/domain/types";
+import { useIsAdmin } from "./use-admin";
 
 export function usePalavra(today: DateKey) {
   const { data, update } = useForge();
@@ -44,7 +45,9 @@ export function useGroup(id: string | undefined, today: DateKey, refreshKey: unk
 /** O que o "Fechar o dia" mostra do Palavra de Ferro. */
 export function usePalavraDialog(today: DateKey) {
   const p = usePalavra(today);
+  const admin = useIsAdmin();
   const v = p.view;
+  if (!admin) return undefined;
   return {
     today:
       v?.phase === "active" && v.day && v.today

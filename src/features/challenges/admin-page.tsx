@@ -82,8 +82,9 @@ export function AdminChallengesPage() {
                     code: PALAVRA_CODE,
                     name: "Palavra de Ferro",
                     description: PALAVRA_DESCRIPTION,
-                    startDate: "2027-01-01",
-                    days: 31,
+                    // Teste: de hoje até a virada do ano. Para abrir para todos, edite para 1º de janeiro e 31 dias.
+                    startDate: today,
+                    days: Math.max(1, Math.round((Date.parse("2026-12-31") - Date.parse(today)) / 864e5) + 1),
                     tasks: [{ id: "palavra", label: "Cumprir a palavra do dia", kind: "promise" }],
                   })
                 }

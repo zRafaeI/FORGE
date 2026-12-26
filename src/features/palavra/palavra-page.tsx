@@ -17,13 +17,18 @@ import { drawPalavraCard, type PalavraCardInfo } from "@/features/training/run-c
 import { PalavraRing } from "./palavra-ring";
 import { PalavraAnswerBox } from "./palavra-answer";
 import { useGroup, usePalavra } from "./use-palavra";
+import { useIsAdmin } from "./use-admin";
+import { ChallengesMaintenance } from "@/features/challenges/challenges-maintenance";
 
 const MONTHS = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 const dayLabel = (d: string) => `${Number(d.slice(8)) === 1 ? "1º" : Number(d.slice(8))} de ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
 
 export function PalavraPage() {
   const today = useToday();
-  if (!today) return null;
+  const admin = useIsAdmin();
+  if (!today || admin === null) return null;
+  // Em teste: só o dono do app vê o desafio. Para os outros, a tela de construção.
+  if (!admin) return <ChallengesMaintenance />;
   return <PalavraContent today={today} />;
 }
 
@@ -101,12 +106,13 @@ function PalavraContent({ today }: { today: string }) {
   return (
     <>
       <header className="mb-5">
-        <p className="flex items-center gap-1.5 text-[13px] font-medium text-accent">
+        <p className="flex flex-wrap items-center gap-1.5 text-[13px] font-medium text-accent">
           <Flame size={15} aria-hidden />
           Desafio de janeiro
+          <span className="ml-1 rounded-full bg-warn/15 px-2 py-0.5 text-[11.5px] font-medium text-warn">Teste: só você está vendo</span>
         </p>
         <h1 className="type-display mt-1 text-[2.2rem] leading-tight text-ink sm:text-[2.8rem]">Palavra de Ferro</h1>
-        <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">31 dias cumprindo a promessa que você fez pra você mesmo. Tudo começa e termina na sua mente.</p>
+        <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">{preview.challenge.days} dias cumprindo a promessa que você fez pra você mesmo. Tudo começa e termina na sua mente.</p>
       </header>
 
       <section className="goals-card surface relative overflow-hidden rounded-lg p-5 sm:p-7">
