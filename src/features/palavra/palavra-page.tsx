@@ -5,9 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { Flame, Hammer, LogOut, Moon, Share2, Sun, UserPlus } from "lucide-react";
 import { useForge } from "@/lib/store/forge-store";
 import { useToday } from "@/lib/store/use-clock";
-import { PALAVRA_CODE, palavraPhases, type PalavraView } from "@/lib/logic/palavra";
+import { PALAVRA_CODE, PALAVRA_DESCRIPTION, palavraPhases, testWindow, type PalavraView } from "@/lib/logic/palavra";
 import { leaveChallenge, upsertJoinedChallenge } from "@/lib/store/actions";
-import { ChallengeError, challengesAvailable, joinChallenge, leaveChallengeRemote } from "@/lib/challenges/client";
+import { ChallengeError, challengesAvailable, joinChallenge, leaveChallengeRemote, saveChallenge } from "@/lib/challenges/client";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/feedback";
 import { ConfirmDialog } from "@/components/ui/dialog";
@@ -53,7 +53,21 @@ function PalavraContent({ today }: { today: string }) {
     if (!challengesAvailable) return setJoinErr("Para entrar no desafio é preciso estar conectado à sua conta.");
     setJoining(true);
     try {
-      const c = await joinChallenge(PALAVRA_CODE);
+      let c;
+      try {
+        c = await joinChallenge(PALAVRA_CODE);
+      } catch (e) {
+        // Teste: o desafio ainda não existe no servidor; o dono do app cria na hora (de hoje até 31/12).
+        if (!(e instanceof ChallengeError && e.message.includes("encontramos"))) throw e;
+        await saveChallenge({
+          code: PALAVRA_CODE,
+          name: "Palavra de Ferro",
+          description: PALAVRA_DESCRIPTION,
+          ...testWindow(today),
+          tasks: [{ id: "palavra", label: "Cumprir a palavra do dia", kind: "promise" }],
+        });
+        c = await joinChallenge(PALAVRA_CODE);
+      }
       update((d) => upsertJoinedChallenge(d, c));
       toast({ message: "Você está no Palavra de Ferro. Bora! 🔥" });
     } catch (e) {
@@ -75,14 +89,15 @@ function PalavraContent({ today }: { today: string }) {
     } catch {}
   }
 
-  const phases = view?.phases ?? palavraPhases(31).map((p) => ({ ...p, kept: 0, length: p.to - p.from + 1, closed: false, perfect: false, current: false }));
+  const win = testWindow(today);
+  const phases = view?.phases ?? palavraPhases(win.days).map((p) => ({ ...p, kept: 0, length: p.to - p.from + 1, closed: false, perfect: false, current: false }));
   const preview: PalavraView =
     view ??
     ({
-      challenge: { id: "x", code: PALAVRA_CODE, name: "Palavra de Ferro", startDate: "2027-01-01", days: 31, tasks: [], joinedAt: "" },
-      phase: today < "2027-01-01" ? "upcoming" : "active",
+      challenge: { id: "x", code: PALAVRA_CODE, name: "Palavra de Ferro", startDate: win.startDate, days: win.days, tasks: [], joinedAt: "" },
+      phase: "active",
       day: null,
-      startsIn: Math.max(0, Math.round((Date.parse("2027-01-01") - Date.parse(today)) / 864e5)),
+      startsIn: 0,
       phases,
       current: null,
       kept: 0,
@@ -138,7 +153,9 @@ function PalavraContent({ today }: { today: string }) {
                 <p className="mt-2 min-h-4 text-[12.5px] text-warn" aria-live="polite">
                   {joinErr}
                 </p>
-                <p className="text-[12.5px] text-faint">Começa em {dayLabel(preview.challenge.startDate)}. Dá pra entrar até o fim do desafio.</p>
+                <p className="text-[12.5px] text-faint">
+                  Teste: começa hoje e vai até a virada do ano ({preview.challenge.days} {preview.challenge.days === 1 ? "dia" : "dias"}).
+                </p>
               </>
             ) : view.phase === "upcoming" ? (
               <>

@@ -137,3 +137,9 @@ export function tomorrowHint(c: JoinedChallenge | null, today: DateKey): { day: 
 }
 
 export const lastDay = (c: JoinedChallenge) => endDate(c);
+
+/** Janela do teste (só o dono do app): de hoje até 31 de dezembro. */
+export function testWindow(today: DateKey): { startDate: DateKey; days: number } {
+  const end = `${today.slice(0, 4)}-12-31`;
+  return { startDate: today, days: Math.max(1, diffDays(today, end) + 1) };
+}
