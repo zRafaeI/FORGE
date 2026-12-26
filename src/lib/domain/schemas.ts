@@ -401,6 +401,23 @@ const challengesSchema = z.object({
   photos: z.record(z.string(), z.record(z.string(), z.string())),
 });
 
+const goalSchema = z.object({
+  id: z.string(),
+  title: z.string().trim().min(1).max(80),
+  kind: z.enum(["auto", "count", "steps"]),
+  year: z.number().int().min(2000).max(2100),
+  deadline: z.string().max(10).optional(),
+  metric: z.enum(["km", "corridas", "treinos", "dias-fechados"]).optional(),
+  target: z.number().positive().max(1_000_000).optional(),
+  count: z.number().min(0).max(1_000_000).optional(),
+  unit: z.string().trim().max(24).optional(),
+  steps: z.array(z.object({ id: z.string(), title: z.string().trim().min(1).max(80), doneOn: z.string().max(10).optional() })).max(20).optional(),
+  why: z.string().trim().max(160).optional(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  archivedAt: z.string().optional(),
+});
+
 /* ---------- Versões do documento ---------- */
 
 const emptyTraining = () => ({ runs: [], workouts: [], restDays: [] });
@@ -440,6 +457,7 @@ const forgeDataV4 = z.object({
     .optional(),
   appearance: z.object({ theme: z.string().max(40).transform(() => "forge" as const), mode: z.enum(["light", "dark", "system"]) }).optional(),
   referral: z.object({ partner: z.string().trim().min(1).max(60), at: z.string().max(40) }).optional(),
+  goals: z.array(goalSchema).max(40).optional(),
 });
 const forgeDataV3 = z.object({ ...forgeDataV2Shape, schemaVersion: z.literal(3), study: studySchema, nutrition: nutritionSchema });
 const forgeDataV2 = z.object(forgeDataV2Shape);

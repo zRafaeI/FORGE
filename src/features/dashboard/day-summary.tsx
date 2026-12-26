@@ -113,7 +113,7 @@ export function useAppear(): boolean {
   return on;
 }
 
-function useCountUp(target: number, run: boolean, ms = 900): number {
+export function useCountUp(target: number, run: boolean, ms = 900): number {
   const [v, setV] = useState(0);
   const from = useRef(0);
   useEffect(() => {

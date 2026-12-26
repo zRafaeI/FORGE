@@ -420,3 +420,13 @@ html[data-theme$="-light"] .danger-text {
   .buddy * { animation: none !important; }
   .buddy .bd-z, .buddy .bd-speed, .buddy .bd-steam { opacity: 1; }
 }
+
+/* Metas do ano */
+.goal-fill { background: linear-gradient(to right, var(--color-accent-deep), var(--color-accent)); }
+.goals-card::before {
+  content: ""; position: absolute; inset: -40% -20% auto auto; width: 70%; height: 120%;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--color-accent) 14%, transparent), transparent);
+  pointer-events: none;
+}
+.goals-card { transition: border-color .2s; }
+.goals-card:hover { border-color: var(--color-line-strong); }

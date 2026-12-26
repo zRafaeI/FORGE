@@ -6,6 +6,7 @@ import { EMPTY_CHALLENGES } from "@/lib/domain/types";
 import { addDays as addDaysKey } from "@/lib/logic/dates";
 import { weekStart as weekStartOf } from "@/lib/logic/training";
 import type {
+  Goal,
   Activity,
   ChallengeData,
   JoinedChallenge,
@@ -724,4 +725,37 @@ export function habitsToActivities(data: ForgeData, now = new Date()): { data: F
 export function archiveAllHabits(data: ForgeData, now = new Date()): ForgeData {
   const iso = now.toISOString();
   return { ...data, habits: data.habits.map((h) => (h.archivedAt ? h : { ...h, archivedAt: iso, updatedAt: iso })) };
+}
+
+/* ---------- Metas do ano ---------- */
+
+export type GoalDraft = Omit<Goal, "id" | "createdAt" | "updatedAt" | "archivedAt">;
+
+export function saveGoal(data: ForgeData, draft: GoalDraft, id?: string, now = new Date()): ForgeData {
+  const iso = now.toISOString();
+  const goals = data.goals ?? [];
+  if (id) return { ...data, goals: goals.map((g) => (g.id === id ? { ...g, ...draft, id, updatedAt: iso } : g)) };
+  return { ...data, goals: [...goals, { ...draft, id: newId(), createdAt: iso, updatedAt: iso }] };
+}
+
+export function archiveGoal(data: ForgeData, id: string, now = new Date()): ForgeData {
+  const iso = now.toISOString();
+  return { ...data, goals: (data.goals ?? []).map((g) => (g.id === id ? { ...g, archivedAt: iso, updatedAt: iso } : g)) };
+}
+
+export function bumpGoal(data: ForgeData, id: string, delta: number, now = new Date()): ForgeData {
+  const iso = now.toISOString();
+  return { ...data, goals: (data.goals ?? []).map((g) => (g.id === id ? { ...g, count: Math.max(0, (g.count ?? 0) + delta), updatedAt: iso } : g)) };
+}
+
+export function toggleGoalStep(data: ForgeData, id: string, stepId: string, today: string, now = new Date()): ForgeData {
+  const iso = now.toISOString();
+  return {
+    ...data,
+    goals: (data.goals ?? []).map((g) =>
+      g.id === id
+        ? { ...g, updatedAt: iso, steps: (g.steps ?? []).map((s) => (s.id === stepId ? (s.doneOn ? { id: s.id, title: s.title } : { ...s, doneOn: today }) : s)) }
+        : g,
+    ),
+  };
 }

@@ -453,6 +453,42 @@ export interface ForgeData {
   appearance?: AppearancePref;
   /** Opcional: parceira pelo link de quem a pessoa chegou (fica a primeira). */
   referral?: Referral;
+  /** Opcional: metas do ano (ex.: 2027). */
+  goals?: Goal[];
+}
+
+/** O que o app conta sozinho numa meta automática. */
+export type GoalMetric = "km" | "corridas" | "treinos" | "dias-fechados";
+export type GoalKind = "auto" | "count" | "steps";
+
+export interface GoalStep {
+  id: string;
+  title: string;
+  doneOn?: DateKey;
+}
+
+export interface Goal {
+  id: string;
+  title: string;
+  kind: GoalKind;
+  /** Ano da meta: conta de 1º de janeiro até o prazo. */
+  year: number;
+  /** Prazo (padrão: 31 de dezembro do ano). */
+  deadline?: DateKey;
+  /** Automática: o que contar. */
+  metric?: GoalMetric;
+  /** Automática e contador: o alvo. */
+  target?: number;
+  /** Contador: quanto já foi feito e o nome da unidade (ex.: "livros"). */
+  count?: number;
+  unit?: string;
+  /** Conquista com etapas. */
+  steps?: GoalStep[];
+  /** O porquê da meta, em palavras da pessoa. */
+  why?: string;
+  createdAt: string;
+  updatedAt: string;
+  archivedAt?: string;
 }
 
 export interface AppearancePref {

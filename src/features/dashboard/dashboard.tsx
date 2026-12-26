@@ -33,6 +33,7 @@ import { useItemActions } from "@/features/shared/use-item-actions";
 import { DaySummary, dayRings, dayScore } from "./day-summary";
 import { ConstanciaCard, MonthEvolution } from "./constancia";
 import { NowCard } from "./now-card";
+import { GoalsCard } from "@/features/goals/goals-card";
 import { WeekRecap } from "./week-recap";
 import { RemindersCard } from "@/features/reminders/reminders-card";
 import { TimelineItem } from "@/features/routine/routine-page";
@@ -239,6 +240,8 @@ function DashboardContent({ now }: { now: Date }) {
 
       {/* Reta final do ano (21/12 a 7/1) */}
       {countdownState(data.rituals, today)?.phase === "running" ? <CountdownCard today={today} /> : <StreakCard today={today} />}
+
+      <GoalsCard data={data} today={today} />
 
       {/* Sua constância (semana ou mês) e o desafio */}
       <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-4", hasChallenge && "lg:grid-cols-2")}>
