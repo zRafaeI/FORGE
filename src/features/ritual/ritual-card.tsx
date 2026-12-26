@@ -1,5 +1,9 @@
 "use client";
 
+import { usePalavraDialog } from "@/features/palavra/use-palavra";
+import { PalavraAnswerBox } from "@/features/palavra/palavra-answer";
+import type { PalavraAnswer } from "@/lib/logic/palavra";
+
 import { useEffect, useMemo, useState } from "react";
 import { Flame, Pencil, Plus, Sunrise, X } from "lucide-react";
 import type { DayMood, Mission } from "@/lib/domain/types";
@@ -29,6 +33,7 @@ interface MissionView extends Mission {
  * dia valer); à noite, fechar o dia com uma nota e uma frase para amanhã.
  */
 export function RitualCard({ today, items, nowMin, onToggleItem }: { today: string; items: DayItem[]; nowMin: number; onToggleItem: (i: DayItem) => void }) {
+  const palavra = usePalavraDialog(today);
   const { data, update } = useForge();
   const toast = useToast();
   const ritual = data.rituals?.[today];
@@ -164,6 +169,7 @@ export function RitualCard({ today, items, nowMin, onToggleItem }: { today: stri
         missions={missions}
         onToggle={toggle}
         initial={{ mood: ritual?.mood, tomorrow: ritual?.tomorrow }}
+        palavra={palavra}
         onSave={(input) => {
           const first = !ritual?.closedAt;
           update((d) => closeDay(d, today, input));
@@ -314,6 +320,11 @@ function MissionDialog({
 
 /* ---------- Fechar o dia ---------- */
 
+export interface PalavraDialogProps {
+  today?: { day: number; promise?: string; answer: PalavraAnswer; onAnswer: (a: PalavraAnswer) => void };
+  tomorrow?: { day: number; phase: string; hint: string };
+}
+
 export function CloseDayDialog({
   open,
   onClose,
@@ -324,6 +335,7 @@ export function CloseDayDialog({
   defaultTime,
   remindersOn,
   onEnableReminders,
+  palavra,
 }: {
   open: boolean;
   onClose: () => void;
@@ -337,6 +349,8 @@ export function CloseDayDialog({
   remindersOn?: boolean;
   /** Liga as notificações num toque (pede a permissão do aparelho). */
   onEnableReminders?: () => Promise<boolean>;
+  /** Palavra de Ferro: a resposta de hoje e a dica para a palavra de amanhã. */
+  palavra?: PalavraDialogProps;
 }) {
   const [mood, setMood] = useState<DayMood | undefined>();
   const [tomorrow, setTomorrow] = useState("");
@@ -380,6 +394,9 @@ export function CloseDayDialog({
       }
     >
       <div className="flex flex-col gap-6">
+        {palavra?.today && (
+          <PalavraAnswerBox compact day={palavra.today.day} promise={palavra.today.promise} answer={palavra.today.answer} onAnswer={palavra.today.onAnswer} />
+        )}
         {missions.length > 0 && (
           <div>
             <p className="mb-2 text-[13px] text-muted">Sua missão</p>
@@ -420,9 +437,21 @@ export function CloseDayDialog({
         </fieldset>
 
         <div>
-          <label htmlFor="tomorrow" className="mb-2 block text-[13px] text-muted">
-            Amanhã eu vou… <span className="text-faint">(opcional)</span>
-          </label>
+          {palavra?.tomorrow ? (
+            <div className="mb-2">
+              <label htmlFor="tomorrow" className="flex items-center gap-1.5 text-[13.5px] font-medium text-ink">
+                <Flame size={14} className="text-accent" aria-hidden />
+                Sua palavra para amanhã · dia {palavra.tomorrow.day}
+              </label>
+              <p className="mt-0.5 text-[12px] text-muted">
+                Fase {palavra.tomorrow.phase}: {palavra.tomorrow.hint}
+              </p>
+            </div>
+          ) : (
+            <label htmlFor="tomorrow" className="mb-2 block text-[13px] text-muted">
+              Amanhã eu vou… <span className="text-faint">(opcional)</span>
+            </label>
+          )}
           <Textarea id="tomorrow" value={tomorrow} maxLength={140} placeholder="Ex.: correr 5 km antes do trabalho" onChange={(e) => setTomorrow(e.target.value)} />
           {tomorrow.trim() && (
             <div className="mt-3 rounded-xl border border-line-soft p-3.5">

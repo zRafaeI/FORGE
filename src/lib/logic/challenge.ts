@@ -38,6 +38,7 @@ export const TASK_KIND_META: Record<ChallengeTaskKind, { label: string; hint: st
   reading: { label: "Leitura", hint: "Marca sozinho quando você registra uma leitura de livro.", href: "/estudos" },
   study: { label: "Estudo", hint: "Marca sozinho quando você registra uma sessão de estudo.", href: "/estudos" },
   faith: { label: "Fé e propósito", hint: "Marca sozinho quando você registra um momento em Fé e propósito.", href: "/fe" },
+  promise: { label: "Palavra do dia", hint: "A pessoa dá a palavra ao fechar o dia e marca no dia seguinte se cumpriu." },
 };
 
 /** Se a tarefa já está cumprida pelo que a pessoa registrou no app naquele dia. */

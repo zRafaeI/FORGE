@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { Copy, Plus, Trash2 } from "lucide-react";
+import { Copy, Flame, Plus, Trash2 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
@@ -13,6 +13,7 @@ import type { ChallengeTask, ChallengeTaskKind, DateKey } from "@/lib/domain/typ
 import { newId } from "@/lib/store/actions";
 import { addDays, formatShortDate, toDateKey } from "@/lib/logic/dates";
 import { endDate, normalizeCode, phaseOf, TASK_KIND_META } from "@/lib/logic/challenge";
+import { PALAVRA_CODE, PALAVRA_DESCRIPTION } from "@/lib/logic/palavra";
 import { adminChallenges, adminMembers, ChallengeError, isAdmin, saveChallenge, type AdminChallenge, type ChallengeDraft } from "@/lib/challenges/client";
 
 const PRESETS: { label: string; kind: ChallengeTaskKind; target?: number }[] = [
@@ -72,6 +73,24 @@ export function AdminChallengesPage() {
             <Link href="/admin" className="inline-flex h-10 items-center rounded-md border border-line px-3 text-sm text-muted hover:text-ink">
               Painel do FORGE
             </Link>
+            {!list?.some((c) => c.code === PALAVRA_CODE) && (
+              <Button
+                variant="secondary"
+                icon={<Flame size={16} />}
+                onClick={() =>
+                  setEditing({
+                    code: PALAVRA_CODE,
+                    name: "Palavra de Ferro",
+                    description: PALAVRA_DESCRIPTION,
+                    startDate: "2027-01-01",
+                    days: 31,
+                    tasks: [{ id: "palavra", label: "Cumprir a palavra do dia", kind: "promise" }],
+                  })
+                }
+              >
+                Criar Palavra de Ferro
+              </Button>
+            )}
             <Button variant="primary" icon={<Plus size={16} />} onClick={() => setEditing(blankDraft(today))}>
               Novo desafio
             </Button>

@@ -365,7 +365,7 @@ export const SCHEMA_VERSION = 4 as const;
 /* ---------- Desafios ---------- */
 
 /** Tarefas automáticas se marcam sozinhas com o que a pessoa registra no app; "manual" é um check simples. */
-export type ChallengeTaskKind = "manual" | "water" | "training" | "meals" | "reading" | "study" | "faith";
+export type ChallengeTaskKind = "manual" | "water" | "training" | "meals" | "reading" | "study" | "faith" | "promise";
 
 export interface ChallengeTask {
   id: string;

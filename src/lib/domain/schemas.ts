@@ -380,7 +380,7 @@ const financeSchema = z.object({
 const challengeTaskSchema = z.object({
   id: z.string(),
   label: z.string(),
-  kind: z.enum(["manual", "water", "training", "meals", "reading", "study", "faith"]),
+  kind: z.enum(["manual", "water", "training", "meals", "reading", "study", "faith", "promise"]),
   target: z.number().int().positive().optional(),
 });
 

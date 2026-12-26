@@ -2,6 +2,7 @@
  * Operações puras sobre o documento do usuário. Sem React, sem armazenamento:
  * recebem o estado atual e devolvem o próximo. Testáveis isoladamente.
  */
+import { marksFor } from "@/lib/logic/palavra";
 import { EMPTY_CHALLENGES } from "@/lib/domain/types";
 import { addDays as addDaysKey } from "@/lib/logic/dates";
 import { weekStart as weekStartOf } from "@/lib/logic/training";
@@ -764,4 +765,17 @@ export function toggleGoalStep(data: ForgeData, id: string, stepId: string, toda
         : g,
     ),
   };
+}
+
+/** Palavra de Ferro: grava a resposta do dia ("cumpri", "hoje não" ou apaga). */
+export function setPalavraAnswer(data: ForgeData, c: JoinedChallenge, date: DateKey, answer: "yes" | "no" | null): ForgeData {
+  const ch = challengesOf(data);
+  return { ...data, challenges: { ...ch, checks: { ...ch.checks, [c.id]: { ...ch.checks[c.id], [date]: marksFor(c, answer) } } } };
+}
+
+/** Grava a palavra de um dia direto (quando a pessoa não deu na noite anterior). */
+export function setPromiseFor(data: ForgeData, date: DateKey, text: string): ForgeData {
+  const prev = addDaysKey(date, -1);
+  const r = data.rituals?.[prev] ?? { missions: [] };
+  return { ...data, rituals: { ...data.rituals, [prev]: { ...r, tomorrow: text.trim().slice(0, 140) || undefined } } };
 }

@@ -1,9 +1,13 @@
 import type { Metadata } from "next";
-import { ChallengesMaintenance } from "@/features/challenges/challenges-maintenance";
+import { Suspense } from "react";
+import { PalavraPage } from "@/features/palavra/palavra-page";
 
-export const metadata: Metadata = { title: "Desafios" };
+export const metadata: Metadata = { title: "Palavra de Ferro" };
 
-// Os desafios estão sendo repensados; os dados de quem já participa ficam guardados.
 export default function Page() {
-  return <ChallengesMaintenance />;
+  return (
+    <Suspense fallback={null}>
+      <PalavraPage />
+    </Suspense>
+  );
 }

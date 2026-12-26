@@ -431,27 +431,10 @@ html[data-theme$="-light"] .danger-text {
 .goals-card { transition: border-color .2s; }
 .goals-card:hover { border-color: var(--color-line-strong); }
 
-/* Desafios em construção */
-.build-scene .bs-gear-c { fill: var(--color-accent); }
-.build-scene .bs-hole { fill: var(--color-surface); }
-.build-scene .bs-board { fill: color-mix(in oklab, var(--color-accent) 25%, var(--color-surface)); }
-.build-scene .bs-block { fill: color-mix(in oklab, var(--color-accent) 18%, var(--color-surface)); stroke: var(--color-accent); stroke-width: 2; }
-.build-scene .bs-helmet { fill: var(--color-accent); }
-.build-scene .bs-handle { stroke: var(--color-ink); stroke-width: 3; stroke-linecap: round; }
-.build-scene .bs-head { fill: var(--color-ink); }
-.bs-gear { animation: bs-spin 6s linear infinite; }
-.bs-gear-rev { animation: bs-spin 4s linear infinite reverse; }
-.bs-stripes { animation: bs-slide 1.2s linear infinite; }
-.bs-hammer { animation: bs-hit 0.9s cubic-bezier(.5, 0, .3, 1) infinite; }
-.bs-sparks { animation: bs-spark 0.9s ease-out infinite; opacity: 0; transform-origin: 140px 100px; }
-.bs-rise { animation: bs-rise 3.6s ease-in-out infinite; transform-origin: 162px 104px; }
-.bs-load { animation: bs-load 1.6s ease-in-out infinite; }
-@keyframes bs-spin { to { transform: rotate(360deg); } }
-@keyframes bs-slide { from { transform: translateX(0); } to { transform: translateX(-14px); } }
-@keyframes bs-hit { 0%, 100% { transform: rotate(-38deg); } 45% { transform: rotate(-38deg); } 62% { transform: rotate(12deg); } 72% { transform: rotate(6deg); } }
-@keyframes bs-spark { 0%, 60% { opacity: 0; transform: scale(.6); } 66% { opacity: 1; transform: scale(1); } 90%, 100% { opacity: 0; transform: scale(1.25); } }
-@keyframes bs-rise { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-4px) scale(1.04); } }
-@keyframes bs-load { 0% { transform: translateX(-110%); } 100% { transform: translateX(320%); } }
-@media (prefers-reduced-motion: reduce) {
-  .build-scene *, .bs-load { animation: none !important; }
-}
+
+/* Palavra de Ferro */
+.palavra-pulse { animation: palavra-pulse 2.2s ease-in-out infinite; }
+.palavra-glow { filter: drop-shadow(0 0 6px rgba(245, 181, 68, .55)); }
+.palavra-medal { background: radial-gradient(circle at 35% 30%, #ffe08a, #f5b544 55%, #c98314); box-shadow: 0 0 0 4px color-mix(in oklab, #f5b544 30%, transparent), 0 0 28px rgba(245, 181, 68, .45); }
+@keyframes palavra-pulse { 0%, 100% { stroke-opacity: .1; } 50% { stroke-opacity: .32; } }
+@media (prefers-reduced-motion: reduce) { .palavra-pulse { animation: none; } }

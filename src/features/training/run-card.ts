@@ -588,3 +588,107 @@ export async function drawWeekCard(canvas: HTMLCanvasElement, info: WeekCardInfo
   ctx.fillStyle = C.ink;
   ctx.fillText(`${info.stats[2][1]} ${info.stats[2][0]}${info.streak ? ` · 🔥 ${info.streak} seguidos` : ""}`, L, 1745);
 }
+
+/* ---------- Palavra de Ferro ---------- */
+
+export interface PalavraCardInfo {
+  variant: "entrei" | "fase" | "forjado";
+  /** Palavras cumpridas e total de dias. */
+  kept: number;
+  days: number;
+  /** Por fase: cumpridas / tamanho. */
+  phases: { name: string; kept: number; length: number }[];
+  phaseName?: string;
+  startLabel: string;
+}
+
+export async function drawPalavraCard(canvas: HTMLCanvasElement, info: PalavraCardInfo, style: CardStyle) {
+  const setup = await setupCard(canvas, style);
+  if (!setup) return;
+  const { ctx, transparent, shadow } = setup;
+  const L = 110;
+  drawBrand(ctx, L);
+  const cx = CARD_W / 2;
+  const cy = 860;
+  const r = 300;
+  const total = info.days;
+  let start = -90;
+  const gap = 7;
+  info.phases.forEach((p) => {
+    const span = (p.length / total) * 360;
+    const a0 = ((start + gap / 2) * Math.PI) / 180;
+    const a1 = ((start + span - gap / 2) * Math.PI) / 180;
+    shadow(false);
+    ctx.lineCap = "round";
+    ctx.lineWidth = 46;
+    ctx.strokeStyle = transparent ? "rgba(1,21,16,0.35)" : "rgba(234,246,239,0.08)";
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, a0, a1);
+    ctx.stroke();
+    const frac = info.variant === "entrei" ? 0 : p.kept / p.length;
+    if (frac > 0) {
+      const perfect = p.kept === p.length;
+      ctx.strokeStyle = perfect ? "#f5b544" : C.accent;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, a0, a0 + (a1 - a0) * frac);
+      ctx.stroke();
+    }
+    shadow(true);
+    start += span;
+  });
+  ctx.textAlign = "center";
+  if (info.variant === "forjado") {
+    const g = ctx.createRadialGradient(cx - 50, cy - 60, 10, cx, cy, 170);
+    g.addColorStop(0, "#ffe08a");
+    g.addColorStop(0.55, "#f5b544");
+    g.addColorStop(1, "#c98314");
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, 165, 0, Math.PI * 2);
+    ctx.fill();
+    font(ctx, 800, 120, "expanded");
+    ctx.fillStyle = "#5a3300";
+    ctx.fillText(`${info.kept}`, cx, cy + 42);
+  } else {
+    font(ctx, 800, info.variant === "entrei" ? 170 : 230, "expanded");
+    ctx.fillStyle = C.ink;
+    ctx.fillText(info.variant === "entrei" ? `${info.days}` : `${info.kept}`, cx, cy + 70);
+    font(ctx, 500, 40);
+    ctx.fillStyle = transparent ? C.ink : C.muted;
+    ctx.fillText(info.variant === "entrei" ? "dias" : info.kept === 1 ? "palavra cumprida" : "palavras cumpridas", cx, cy + 140);
+  }
+  ctx.textAlign = "left";
+
+  const head = info.variant === "entrei" ? "Eu entrei no desafio" : info.variant === "fase" ? `Fase ${info.phaseName} concluída` : "Eu completei";
+  font(ctx, 500, 44);
+  ctx.fillStyle = transparent ? C.ink : C.muted;
+  ctx.fillText(head, L, 1330);
+  font(ctx, 800, 118, "expanded");
+  ctx.fillStyle = C.ink;
+  ctx.fillText("Palavra", L - 6, 1460);
+  ctx.fillText("de Ferro", L - 6, 1580);
+  font(ctx, 500, 44);
+  ctx.fillStyle = C.accent;
+  const line =
+    info.variant === "forjado"
+      ? `Forjado. Cumpri ${info.kept} ${info.kept === 1 ? "promessa" : "promessas"} comigo mesmo.`
+      : info.variant === "fase"
+        ? `${info.kept} de ${info.days} palavras cumpridas até aqui.`
+        : `${info.days} dias cumprindo a palavra comigo mesmo. Bora junto?`;
+  // quebra em até 2 linhas
+  const words = line.split(" ");
+  const lines: string[] = [];
+  let cur = "";
+  for (const w of words) {
+    const t = cur ? `${cur} ${w}` : w;
+    if (ctx.measureText(t).width > CARD_W - L * 2 && cur) {
+      lines.push(cur);
+      cur = w;
+    } else cur = t;
+  }
+  lines.push(cur);
+  lines.slice(0, 2).forEach((l, i) => ctx.fillText(l, L, 1660 + i * 58));
+  font(ctx, 500, 36);
+  ctx.fillStyle = transparent ? C.ink : C.muted;
+  ctx.fillText(info.variant === "entrei" ? `Começa ${info.startLabel}.` : "Tudo começa e termina na sua mente.", L, lines.length > 1 ? 1800 : 1760);
+}

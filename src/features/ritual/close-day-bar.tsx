@@ -1,5 +1,6 @@
 "use client";
 
+import { usePalavraDialog } from "@/features/palavra/use-palavra";
 import { useState } from "react";
 import { Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ export function CloseDayBar({ today, toastFirst }: { today: string; toastFirst?:
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const reminders = useReminders();
+  const palavra = usePalavraDialog(today);
   useShortcut("fechar-dia", () => setOpen(true));
   const ritual = data.rituals?.[today];
   const closed = !!ritual?.closedAt;
@@ -58,6 +60,7 @@ export function CloseDayBar({ today, toastFirst }: { today: string; toastFirst?:
         defaultTime={data.profile?.wakeTime}
         remindersOn={reminders.on}
         onEnableReminders={() => reminders.turnOn()}
+        palavra={palavra}
         onSave={(input) => {
           update((d) => closeDay(d, today, input));
           toast({
