@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { ChallengesPage } from "@/features/challenges/challenges-page";
+import { ChallengesMaintenance } from "@/features/challenges/challenges-maintenance";
 
 export const metadata: Metadata = { title: "Desafios" };
 
+// Os desafios estão sendo repensados; os dados de quem já participa ficam guardados.
 export default function Page() {
-  return <ChallengesPage />;
+  return <ChallengesMaintenance />;
 }

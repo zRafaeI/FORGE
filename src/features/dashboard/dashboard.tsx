@@ -4,7 +4,6 @@
 import { useMemo, useState } from "react";
 import { RoutineBuilderDialog } from "@/features/routine/routine-builder";
 import Link from "next/link";
-import { ChallengeCard } from "@/features/challenges/challenge-card";
 import { BookOpen, CalendarPlus, ChevronRight, Dumbbell, Flame, Footprints, HandHeart, Plus, UtensilsCrossed, Wand2, type LucideIcon } from "lucide-react";
 import type { CategoryId } from "@/lib/domain/types";
 import { useForge } from "@/lib/store/forge-store";
@@ -39,7 +38,6 @@ import { RemindersCard } from "@/features/reminders/reminders-card";
 import { TimelineItem } from "@/features/routine/routine-page";
 import { closedStreak, countdownState } from "@/lib/logic/countdown";
 import { StreakCard } from "@/features/countdown/streak-card";
-import { currentChallenge, phaseOf } from "@/lib/logic/challenge";
 import { CountdownCard } from "@/features/countdown/countdown-card";
 import { InstallBanner } from "@/features/install/install-ui";
 
@@ -79,8 +77,6 @@ function DashboardContent({ now }: { now: Date }) {
   const week = useMemo(() => progressRange(data, today, 7), [data, today]);
   const weekAgg = aggregate(week);
   const streak = closedStreak(data.rituals, today);
-  const challenge = currentChallenge(data, today);
-  const hasChallenge = !!challenge && phaseOf(challenge, today) !== "ended";
   const afterNow = activities.find((i) => i.time && timeToMinutes(i.time) >= nowMin);
   const nextItem = activities.find((i) => !i.status && i.time && timeToMinutes(i.time) >= nowMin);
   const trainingWeek = useMemo(() => trainingWeeks(data.training, today, 1)[0], [data.training, today]);
@@ -243,11 +239,8 @@ function DashboardContent({ now }: { now: Date }) {
 
       <GoalsCard data={data} today={today} />
 
-      {/* Sua constância (semana ou mês) e o desafio */}
-      <div className={cn("grid grid-cols-[minmax(0,1fr)] gap-4", hasChallenge && "lg:grid-cols-2")}>
-        <ConstanciaCard data={data} today={today} streak={streak} />
-        <ChallengeCard data={data} today={today} />
-      </div>
+      {/* Sua constância (semana ou mês). Os desafios estão em construção. */}
+      <ConstanciaCard data={data} today={today} streak={streak} />
 
       <MonthEvolution data={data} today={today} />
 
