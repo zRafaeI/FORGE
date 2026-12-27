@@ -22,6 +22,7 @@ import { dayPlan, formatMl, formatWeight, nutritionHistory, waterOn, weightSerie
 import { CheckButton } from "@/components/ui/check";
 import { ProgressRing } from "@/components/ui/progress";
 import { PageHeader, SectionTitle } from "@/components/layout/page-header";
+import { MealGroups, MealIdeas, PlateCard, RoutineBanner, RoutinePicker } from "./meal-plan";
 import { Button, IconButton } from "@/components/ui/button";
 import { EmptyState, useToast } from "@/components/ui/feedback";
 import { Input } from "@/components/ui/form";
@@ -100,7 +101,7 @@ function NutritionContent({ today }: { today: string }) {
     <>
       <PageHeader
         title="Alimentação"
-        description="Horários de refeição, o que você comeu e sua hidratação. Sem contagem de calorias e sem dietas — só organização."
+        description="Seus horários de refeição, o que teve no prato e a água do dia. Sem contar calorias."
         actions={
           <>
             <Button variant="primary" icon={<Plus size={16} />} onClick={() => setMealDialog({ prefill: { date } })}>
@@ -115,6 +116,7 @@ function NutritionContent({ today }: { today: string }) {
 
       <div className="flex flex-col gap-12">
         <DaySummary date={date} isToday={isToday} done={slots.filter((x) => x.log).length + extras.length} planned={slots.length} waterMl={waterOn(n, date)} goal={n.waterGoalMl} />
+        {n.routineId ? <RoutineBanner /> : <RoutinePicker />}
         <div className="grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
           {/* Refeições do dia */}
           <section aria-labelledby="meals-title">
@@ -136,27 +138,30 @@ function NutritionContent({ today }: { today: string }) {
             </div>
 
             {slots.length === 0 && extras.length === 0 ? (
-              <EmptyState
-                icon={<UtensilsCrossed size={18} />}
-                title={n.plan.length ? "Nada registrado neste dia" : "Organize os horários das suas refeições"}
-                description={
-                  n.plan.length
-                    ? "Registre o que comeu para manter seu histórico."
-                    : "Planeje os horários em que pretende comer. Eles aparecem aqui todos os dias para você marcar o que fez — ou registre refeições avulsas."
-                }
-                action={
-                  <div className="flex flex-wrap gap-2">
-                    {!n.plan.length && (
-                      <Button size="sm" variant="primary" icon={<CalendarClock size={15} />} onClick={() => setPlanOpen(true)}>
-                        Planejar refeições
-                      </Button>
-                    )}
+              n.plan.length ? (
+                <EmptyState
+                  icon={<UtensilsCrossed size={18} />}
+                  title="Nada registrado neste dia"
+                  description="Registre o que comeu para manter seu histórico."
+                  action={
                     <Button size="sm" icon={<Plus size={15} />} onClick={() => setMealDialog({ prefill: { date } })}>
                       Registrar refeição
                     </Button>
+                  }
+                />
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-dashed border-line px-4 py-3">
+                  <p className="text-[13.5px] text-muted">Prefere montar do seu jeito?</p>
+                  <div className="flex gap-2">
+                    <Button size="sm" variant="ghost" icon={<CalendarClock size={15} />} onClick={() => setPlanOpen(true)}>
+                      Planejar horários
+                    </Button>
+                    <Button size="sm" variant="ghost" icon={<Plus size={15} />} onClick={() => setMealDialog({ prefill: { date } })}>
+                      Registrar refeição
+                    </Button>
                   </div>
-                }
-              />
+                </div>
+              )
             ) : (
               <ol>
                 {slots.map(({ planned, log }) => (
@@ -172,13 +177,18 @@ function NutritionContent({ today }: { today: string }) {
                     <div className="min-w-0 flex-1">
                       <p className={cn("text-[15px]", !log && "text-muted")}>{planned.name}</p>
                       {log ? (
-                        log.description ? (
-                          <p className="mt-0.5 text-sm text-muted">{log.description}</p>
-                        ) : (
-                          <button type="button" onClick={() => setMealDialog({ meal: log })} className="mt-0.5 text-xs text-faint hover:text-accent">
-                            + o que você comeu (opcional)
-                          </button>
-                        )
+                        <>
+                          {log.description ? (
+                            <p className="mt-0.5 text-sm text-muted">{log.description}</p>
+                          ) : (
+                            <button type="button" onClick={() => setMealDialog({ meal: log })} className="mt-0.5 text-xs text-faint hover:text-accent">
+                              + o que você comeu (opcional)
+                            </button>
+                          )}
+                          <MealGroups meal={log} />
+                        </>
+                      ) : planned.ideas?.length ? (
+                        <MealIdeas ideas={planned.ideas} />
                       ) : (
                         <p className="mt-0.5 text-xs text-faint">Toque no círculo quando comer</p>
                       )}
@@ -197,6 +207,7 @@ function NutritionContent({ today }: { today: string }) {
                         {m.name} <span className="text-xs text-faint">fora do plano</span>
                       </p>
                       {m.description && <p className="mt-0.5 text-sm text-muted">{m.description}</p>}
+                      <MealGroups meal={m} />
                     </div>
                     {mealMenu(m)}
                   </li>
@@ -206,6 +217,7 @@ function NutritionContent({ today }: { today: string }) {
           </section>
 
           <div className="flex flex-col gap-6">
+            <PlateCard meals={n.meals.filter((m) => m.date === date)} />
             <WaterCard date={date} today={today} />
           </div>
         </div>

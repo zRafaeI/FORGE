@@ -293,8 +293,8 @@ export const weightSchema = z
   .max(400, "Confira o valor.");
 
 const nutritionSchema = z.object({
-  plan: z.array(plannedMealInputSchema.extend({ id: z.string() })),
-  meals: z.array(mealInputSchema.extend({ id: z.string(), createdAt: z.string() })),
+  plan: z.array(plannedMealInputSchema.extend({ id: z.string(), ideas: z.array(z.string().max(120)).max(8).optional() })),
+  meals: z.array(mealInputSchema.extend({ id: z.string(), createdAt: z.string(), groups: z.array(z.enum(["proteina", "carbo", "vegetais", "fruta"])).max(4).optional() })),
   water: z.array(z.object({ id: z.string(), date: dateKey, ml: z.number(), at: z.string() })),
   waterGoalMl: z.number().optional(),
   waterReminder: z
@@ -302,6 +302,8 @@ const nutritionSchema = z.object({
     .optional(),
   weightEnabled: z.boolean(),
   weights: z.array(z.object({ id: z.string(), date: dateKey, kg: z.number(), createdAt: z.string() })),
+  routineId: z.string().max(40).optional(),
+  shopping: z.object({ checked: z.array(z.string().max(80)).max(200), extra: z.array(z.string().trim().min(1).max(80)).max(60) }).optional(),
 });
 
 /* ---------- Fé e propósito ---------- */

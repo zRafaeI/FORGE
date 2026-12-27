@@ -7,6 +7,7 @@ import { EMPTY_CHALLENGES } from "@/lib/domain/types";
 import { addDays as addDaysKey } from "@/lib/logic/dates";
 import { weekStart as weekStartOf } from "@/lib/logic/training";
 import type {
+  FoodGroup,
   Goal,
   Activity,
   ChallengeData,
@@ -394,7 +395,7 @@ export function addMeal(data: ForgeData, input: MealInput, now = new Date()): Fo
 export function updateMeal(data: ForgeData, id: string, input: MealInput): ForgeData {
   return withNutrition(data, (n) => ({
     ...n,
-    meals: n.meals.map((m) => (m.id === id ? { id, createdAt: m.createdAt, ...input } : m)),
+    meals: n.meals.map((m) => (m.id === id ? { id, createdAt: m.createdAt, groups: m.groups, ...input } : m)),
   }));
 }
 
@@ -435,7 +436,12 @@ export function deleteWeight(data: ForgeData, id: string): ForgeData {
 
 /** Substitui o plano diário inteiro. Itens removidos deixam de vincular registros antigos. */
 export function setPlan(data: ForgeData, items: (PlannedMealInput & { id?: string })[]): ForgeData {
-  const plan = items.map((i) => ({ id: i.id ?? newId(), name: i.name, time: i.time }));
+  const old = new Map(data.nutrition.plan.map((p) => [p.id, p]));
+  const plan = items.map((i) => {
+    const id = i.id ?? newId();
+    const ideas = old.get(id)?.ideas;
+    return ideas ? { id, name: i.name, time: i.time, ideas } : { id, name: i.name, time: i.time };
+  });
   const keep = new Set(plan.map((p) => p.id));
   return withNutrition(data, (n) => ({
     ...n,
@@ -788,4 +794,63 @@ export function addProgramPlans(
 ): ForgeData {
   const ts = now.toISOString();
   return withTraining(data, (t) => ({ ...t, plans: [...(t.plans ?? []), ...plans.map((p) => ({ ...p, id: newId(), createdAt: ts, updatedAt: ts }))] }));
+}
+
+
+/* ---------- Rotinas de refeição, prato e lista de compras ---------- */
+
+/** Troca o plano pelas refeições de uma rotina pronta (com as ideias do que comer). */
+export function applyMealRoutine(data: ForgeData, routineId: string, meals: { name: string; time: string; ideas: string[] }[]): ForgeData {
+  const plan = meals.map((m) => ({ id: newId(), name: m.name, time: m.time, ideas: m.ideas }));
+  return withNutrition(data, (n) => ({
+    ...n,
+    plan,
+    routineId,
+    shopping: { checked: [], extra: n.shopping?.extra ?? [] },
+    meals: n.meals.map((m) => (m.plannedMealId ? { ...m, plannedMealId: undefined } : m)),
+  }));
+}
+
+export function leaveMealRoutine(data: ForgeData): ForgeData {
+  return withNutrition(data, (n) => ({ ...n, routineId: undefined }));
+}
+
+export function toggleMealGroup(data: ForgeData, mealId: string, g: FoodGroup): ForgeData {
+  return withNutrition(data, (n) => ({
+    ...n,
+    meals: n.meals.map((m) => {
+      if (m.id !== mealId) return m;
+      const has = m.groups?.includes(g);
+      const groups = has ? (m.groups ?? []).filter((x) => x !== g) : [...(m.groups ?? []), g];
+      return { ...m, groups: groups.length ? groups : undefined };
+    }),
+  }));
+}
+
+export function toggleShoppingItem(data: ForgeData, item: string): ForgeData {
+  return withNutrition(data, (n) => {
+    const s = n.shopping ?? { checked: [], extra: [] };
+    const checked = s.checked.includes(item) ? s.checked.filter((x) => x !== item) : [...s.checked, item];
+    return { ...n, shopping: { ...s, checked } };
+  });
+}
+
+export function resetShopping(data: ForgeData): ForgeData {
+  return withNutrition(data, (n) => ({ ...n, shopping: { checked: [], extra: n.shopping?.extra ?? [] } }));
+}
+
+export function addShoppingExtra(data: ForgeData, item: string): ForgeData {
+  return withNutrition(data, (n) => {
+    const s = n.shopping ?? { checked: [], extra: [] };
+    const t = item.trim().slice(0, 80);
+    if (!t || s.extra.includes(t)) return n;
+    return { ...n, shopping: { ...s, extra: [...s.extra, t] } };
+  });
+}
+
+export function removeShoppingExtra(data: ForgeData, item: string): ForgeData {
+  return withNutrition(data, (n) => {
+    const s = n.shopping ?? { checked: [], extra: [] };
+    return { ...n, shopping: { checked: s.checked.filter((x) => x !== item), extra: s.extra.filter((x) => x !== item) } };
+  });
 }

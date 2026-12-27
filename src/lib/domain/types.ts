@@ -234,7 +234,12 @@ export interface PlannedMeal {
   id: string;
   name: string;
   time: TimeOfDay;
+  /** Ideias do que comer (vêm das rotinas prontas). */
+  ideas?: string[];
 }
+
+/** O que teve no prato: o "prato do FORGE". */
+export type FoodGroup = "proteina" | "carbo" | "vegetais" | "fruta";
 
 export interface MealLog {
   id: string;
@@ -243,6 +248,8 @@ export interface MealLog {
   name: string;
   description?: string;
   plannedMealId?: string;
+  /** O que teve na refeição (opcional). */
+  groups?: FoodGroup[];
   createdAt: string;
 }
 
@@ -282,6 +289,10 @@ export interface NutritionData {
   /** Acompanhamento de peso é opcional e desligado por padrão. */
   weightEnabled: boolean;
   weights: WeightLog[];
+  /** Rotina de refeições pronta em uso. */
+  routineId?: string;
+  /** Lista de compras: itens já pegos e itens a mais. */
+  shopping?: { checked: string[]; extra: string[] };
 }
 
 /* ---------- Fé e propósito ---------- */
