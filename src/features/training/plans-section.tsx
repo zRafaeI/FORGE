@@ -72,7 +72,7 @@ export function PlansSection({ onStart }: { onStart: (plan: WorkoutPlan) => void
 
       {plans.length === 0 ? (
         <div className="mt-3">
-          <p className="mb-3 text-[14px] text-muted">Escolha um treino pronto para começar. Ele entra nos seus treinos já montado; você só ajusta as cargas.</p>
+          <p className="mb-3 text-[14px] text-muted">Comece por um treino pronto. Depois é só ajustar as cargas.</p>
           <ProgramsGallery />
         </div>
       ) : (

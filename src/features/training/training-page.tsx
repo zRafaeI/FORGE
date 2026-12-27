@@ -453,16 +453,9 @@ function Strength({
   const prs = useMemo(() => loadPRs(workouts), [workouts]);
   if (!workouts.length)
     return (
-      <EmptyState
-        icon={<Dumbbell size={18} />}
-        title="Nenhum treino de musculação ainda"
-        description="Registre exercícios, séries, repetições e cargas. Aqui aparecem todas as suas sessões, e em Progressão você acompanha a evolução das cargas."
-        action={
-          <Button size="sm" variant="primary" icon={<Plus size={15} />} onClick={onNew}>
-            Registrar treino
-          </Button>
-        }
-      />
+      <p className="rounded-lg border border-dashed border-line px-4 py-3 text-[13.5px] text-muted">
+        Quando você registrar um treino, ele aparece aqui com séries, cargas e recordes.
+      </p>
     );
 
   const sorted = [...workouts].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));

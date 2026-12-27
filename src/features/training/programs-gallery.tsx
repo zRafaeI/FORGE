@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Clock, Dumbbell, Footprints, Home, Plus, Timer } from "lucide-react";
+import { Check, ChevronRight, Dumbbell, Footprints, Home, Plus, Timer } from "lucide-react";
 import { useForge } from "@/lib/store/forge-store";
 import { addProgramPlans } from "@/lib/store/actions";
 import { findExercise, type CatalogExercise } from "@/lib/training/exercises";
@@ -9,49 +9,46 @@ import { PROGRAMS, programPlans, type Program } from "@/lib/training/programs";
 import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/feedback";
-import { cn } from "@/components/ui/cn";
 import { ExerciseInfo } from "./exercise-media";
 
 const ICON: Record<string, typeof Dumbbell> = { corredor: Footprints, casa: Home, rapido: Timer };
 
-/** Galeria de treinos prontos: escolha um programa e ele vira fichas editáveis. */
-export function ProgramsGallery({ onAdded, compact = false }: { onAdded?: () => void; compact?: boolean }) {
+/** Treinos prontos: um destaque (para quem corre) e os outros numa lista enxuta. */
+export function ProgramsGallery({ onAdded }: { onAdded?: () => void; compact?: boolean }) {
   const [open, setOpen] = useState<Program | null>(null);
+  const [featured, ...rest] = PROGRAMS;
+  const meta = (p: Program) => `${p.days} · ~${p.minutes} min${p.where === "Em casa" ? " · em casa" : ""}`;
+  const FI = ICON[featured.id] ?? Dumbbell;
   return (
     <>
-      <ul className={cn("grid gap-3", compact ? "sm:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3")}>
-        {PROGRAMS.map((p) => {
+      <button
+        type="button"
+        onClick={() => setOpen(featured)}
+        className="group flex w-full items-center gap-4 rounded-lg border border-accent/40 bg-accent/[0.06] p-4 text-left transition-colors hover:border-accent/70"
+      >
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-md bg-accent/15 text-accent">
+          <FI size={21} aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[12px] font-medium text-accent">Recomendado pra quem corre</span>
+          <span className="type-title block text-[16px] text-ink">{featured.name}</span>
+          <span className="block text-[13px] text-muted">{meta(featured)}</span>
+        </span>
+        <span className="hidden shrink-0 rounded-md bg-accent px-3 py-1.5 text-[13px] font-semibold text-on-accent sm:inline">Ver treino</span>
+        <ChevronRight size={18} className="shrink-0 text-faint sm:hidden" aria-hidden />
+      </button>
+
+      <p className="mt-5 text-[13px] font-medium text-muted">Outros treinos prontos</p>
+      <ul className="mt-2 divide-y divide-line-soft rounded-lg border border-line-soft">
+        {rest.map((p) => {
           const I = ICON[p.id] ?? Dumbbell;
           return (
             <li key={p.id}>
-              <button
-                type="button"
-                onClick={() => setOpen(p)}
-                className="group flex h-full w-full flex-col rounded-lg border border-line-soft bg-surface p-4 text-left transition-colors hover:border-accent/60 hover:bg-surface-2"
-              >
-                <span className="flex items-start gap-3">
-                  <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-accent/12 text-accent">
-                    <I size={19} aria-hidden />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      <span className="type-title text-[15.5px] text-ink">{p.name}</span>
-                      {p.id === "corredor" && <span className="rounded-full bg-accent/12 px-2 py-0.5 text-[11px] font-medium text-accent">Pra quem corre</span>}
-                    </span>
-                    <span className="mt-1 block text-[13px] leading-snug text-muted">{p.pitch}</span>
-                  </span>
-                </span>
-                <span className="mt-3 flex flex-wrap gap-1.5 text-[11.5px] text-muted">
-                  <Tag>{p.level}</Tag>
-                  <Tag>{p.days}</Tag>
-                  <Tag>
-                    <Clock size={11} aria-hidden /> ~{p.minutes} min
-                  </Tag>
-                  <Tag>{p.where}</Tag>
-                </span>
-                <span className="mt-3 text-[12.5px] text-faint">
-                  {p.workouts.length === 1 ? "1 treino" : `${p.workouts.length} treinos`}: {p.workouts.map((w) => w.title).join(", ")}
-                </span>
+              <button type="button" onClick={() => setOpen(p)} className="group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2">
+                <I size={17} className="shrink-0 text-accent" aria-hidden />
+                <span className="min-w-0 flex-1 truncate text-[14.5px] text-ink">{p.name}</span>
+                <span className="num hidden shrink-0 text-[12.5px] text-muted sm:inline">{meta(p)}</span>
+                <ChevronRight size={16} className="shrink-0 text-faint transition-transform group-hover:translate-x-0.5" aria-hidden />
               </button>
             </li>
           );
@@ -60,10 +57,6 @@ export function ProgramsGallery({ onAdded, compact = false }: { onAdded?: () => 
       <ProgramDialog program={open} onClose={() => setOpen(null)} onAdded={onAdded} />
     </>
   );
-}
-
-function Tag({ children }: { children: React.ReactNode }) {
-  return <span className="inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5">{children}</span>;
 }
 
 function ProgramDialog({ program, onClose, onAdded }: { program: Program | null; onClose: () => void; onAdded?: () => void }) {
@@ -86,6 +79,9 @@ function ProgramDialog({ program, onClose, onAdded }: { program: Program | null;
       <Dialog open={program !== null && viewing === null} onClose={onClose} title={program?.name ?? ""} description={program?.pitch} size="lg">
         {program && (
           <div className="flex flex-col gap-5">
+            <p className="num -mt-2 text-[13px] text-muted">
+              {program.level} · {program.days} · ~{program.minutes} min · {program.where}
+            </p>
             <p className="rounded-md bg-surface-2 px-3.5 py-2.5 text-[13.5px] leading-relaxed text-muted">
               <span className="font-medium text-ink">Como encaixar na semana: </span>
               {program.howTo}
