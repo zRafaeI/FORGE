@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Dumbbell, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { Pencil, Play, Plus, Sparkles, Trash2 } from "lucide-react";
 import type { StrengthWorkout, WorkoutPlan } from "@/lib/domain/types";
 import { deletePlan, restorePlan } from "@/lib/store/actions";
 import { useForge } from "@/lib/store/forge-store";
@@ -13,6 +13,9 @@ import { useToast } from "@/components/ui/feedback";
 import { Menu } from "@/components/ui/menu";
 import { ExerciseInfo } from "./exercise-media";
 import { PlanFormDialog } from "./plan-form";
+import { ProgramsGallery } from "./programs-gallery";
+import { nextPlanId } from "@/lib/training/programs";
+import { cn } from "@/components/ui/cn";
 
 /** Converte a ficha num treino para registrar hoje: uma série por série planejada. */
 export function planToTemplate(plan: WorkoutPlan, today: string): StrengthWorkout {
@@ -38,6 +41,8 @@ export function PlansSection({ onStart }: { onStart: (plan: WorkoutPlan) => void
   const [editing, setEditing] = useState<WorkoutPlan | "new" | null>(null);
   const [deleting, setDeleting] = useState<WorkoutPlan | null>(null);
   const [viewing, setViewing] = useState<CatalogExercise | null>(null);
+  const [gallery, setGallery] = useState(false);
+  const next = new Set(Object.values(nextPlanId(plans, data.training.workouts)));
 
   function confirmDelete() {
     if (!deleting) return;
@@ -50,36 +55,33 @@ export function PlansSection({ onStart }: { onStart: (plan: WorkoutPlan) => void
     <section aria-labelledby="plans-title">
       <SectionTitle
         aside={
-          <Button size="sm" variant={plans.length ? "ghost" : "primary"} icon={<Plus size={15} />} onClick={() => setEditing("new")}>
-            Montar treino
-          </Button>
+          <div className="flex items-center gap-1">
+            {plans.length > 0 && (
+              <Button size="sm" variant="ghost" icon={<Sparkles size={15} />} onClick={() => setGallery(true)}>
+                Treinos prontos
+              </Button>
+            )}
+            <Button size="sm" variant="ghost" icon={<Plus size={15} />} onClick={() => setEditing("new")}>
+              {plans.length ? "Montar" : "Montar do zero"}
+            </Button>
+          </div>
         }
       >
         <span id="plans-title">Meus treinos</span>
       </SectionTitle>
 
       {plans.length === 0 ? (
-        <button
-          type="button"
-          onClick={() => setEditing("new")}
-          className="mt-3 flex w-full items-center gap-4 rounded-lg border border-dashed border-line p-5 text-left transition-colors hover:border-accent hover:bg-surface-2"
-        >
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-accent/15 text-accent">
-            <Dumbbell size={20} />
-          </span>
-          <span>
-            <span className="block text-sm font-semibold">Monte sua ficha de academia</span>
-            <span className="mt-0.5 block text-sm text-muted">
-              Escolha entre os aparelhos e exercícios mais comuns, com demonstração de como fazer cada um.
-            </span>
-          </span>
-        </button>
+        <div className="mt-3">
+          <p className="mb-3 text-[14px] text-muted">Escolha um treino pronto para começar. Ele entra nos seus treinos já montado; você só ajusta as cargas.</p>
+          <ProgramsGallery />
+        </div>
       ) : (
         <ul className="mt-3 grid gap-3 sm:grid-cols-2">
           {plans.map((p) => (
-            <li key={p.id} className="flex flex-col rounded-lg border border-line-soft bg-surface p-4">
+            <li key={p.id} className={cn("flex flex-col rounded-lg border bg-surface p-4", next.has(p.id) ? "border-accent/60" : "border-line-soft")}>
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
+                  {next.has(p.id) && <span className="mb-1 inline-block rounded-full bg-accent/12 px-2 py-0.5 text-[11px] font-medium text-accent">Próximo treino</span>}
                   <h3 className="type-title truncate text-base">{p.title}</h3>
                   <p className="text-xs text-muted">
                     {p.exercises.length} {p.exercises.length === 1 ? "exercício" : "exercícios"}
@@ -112,7 +114,7 @@ export function PlansSection({ onStart }: { onStart: (plan: WorkoutPlan) => void
                     </li>
                   );
                 })}
-                {p.exercises.length > 6 && <li className="text-xs text-faint">+ {p.exercises.length - 6} exercícios</li>}
+                {p.exercises.length > 6 && <li className="text-xs text-faint">+ {p.exercises.length - 6} {p.exercises.length - 6 === 1 ? "exercício" : "exercícios"}</li>}
               </ol>
               <Button className="mt-4" variant="primary" size="sm" icon={<Play size={14} />} onClick={() => onStart(p)}>
                 Começar e registrar
@@ -122,6 +124,9 @@ export function PlansSection({ onStart }: { onStart: (plan: WorkoutPlan) => void
         </ul>
       )}
 
+      <Dialog open={gallery} onClose={() => setGallery(false)} title="Treinos prontos" description="Escolha um programa. As fichas entram nos seus treinos e dá para editar tudo." size="lg">
+        <ProgramsGallery compact onAdded={() => setGallery(false)} />
+      </Dialog>
       <PlanFormDialog open={editing !== null} onClose={() => setEditing(null)} plan={editing && editing !== "new" ? editing : undefined} />
       <Dialog open={viewing !== null} onClose={() => setViewing(null)} title="Como fazer" size="sm">
         {viewing && <ExerciseInfo exercise={viewing} />}

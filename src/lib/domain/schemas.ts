@@ -136,7 +136,7 @@ const trainingSchema = z.object({
   ),
   workouts: z.array(workoutInputSchema.extend({ id: z.string(), createdAt: z.string() })),
   restDays: z.array(restDayInputSchema.extend({ id: z.string(), createdAt: z.string() })),
-  plans: z.array(planInputSchema.extend({ id: z.string(), createdAt: z.string(), updatedAt: z.string() })).optional(),
+  plans: z.array(planInputSchema.extend({ id: z.string(), createdAt: z.string(), updatedAt: z.string(), programId: z.string().max(40).optional(), order: z.number().int().min(0).max(20).optional() })).optional(),
 });
 
 /** Validação de um backup completo (importação). Aceita v1 e v2; v1 é migrado. */

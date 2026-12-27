@@ -779,3 +779,13 @@ export function setPromiseFor(data: ForgeData, date: DateKey, text: string): For
   const r = data.rituals?.[prev] ?? { missions: [] };
   return { ...data, rituals: { ...data.rituals, [prev]: { ...r, tomorrow: text.trim().slice(0, 140) || undefined } } };
 }
+
+/** Adiciona as fichas de um treino pronto em "Meus treinos" (editáveis como qualquer outra). */
+export function addProgramPlans(
+  data: ForgeData,
+  plans: { title: string; exercises: WorkoutPlan["exercises"]; programId: string; order: number }[],
+  now = new Date(),
+): ForgeData {
+  const ts = now.toISOString();
+  return withTraining(data, (t) => ({ ...t, plans: [...(t.plans ?? []), ...plans.map((p) => ({ ...p, id: newId(), createdAt: ts, updatedAt: ts }))] }));
+}

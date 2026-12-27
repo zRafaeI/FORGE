@@ -151,6 +151,9 @@ export interface WorkoutPlan {
   id: string;
   title: string;
   exercises: PlanExercise[];
+  /** Veio de um treino pronto: qual programa e a posição na sequência (A, B, C…). */
+  programId?: string;
+  order?: number;
   createdAt: string;
   updatedAt: string;
 }
