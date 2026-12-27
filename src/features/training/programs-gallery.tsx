@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronRight, Dumbbell, Footprints, Home, Plus, Timer } from "lucide-react";
+import { CalendarDays, Check, ChevronRight, Dumbbell, Footprints, Home, Plus, Timer } from "lucide-react";
 import { useForge } from "@/lib/store/forge-store";
 import { addProgramPlans } from "@/lib/store/actions";
 import { findExercise, type CatalogExercise } from "@/lib/training/exercises";
@@ -11,7 +11,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { useToast } from "@/components/ui/feedback";
 import { ExerciseInfo } from "./exercise-media";
 
-const ICON: Record<string, typeof Dumbbell> = { corredor: Footprints, casa: Home, rapido: Timer };
+const ICON: Record<string, typeof Dumbbell> = { semana: CalendarDays, corredor: Footprints, casa: Home, rapido: Timer };
 
 /** Treinos prontos: um destaque (para quem corre) e os outros numa lista enxuta. */
 export function ProgramsGallery({ onAdded }: { onAdded?: () => void; compact?: boolean }) {
@@ -30,7 +30,7 @@ export function ProgramsGallery({ onAdded }: { onAdded?: () => void; compact?: b
           <FI size={21} aria-hidden />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block text-[12px] font-medium text-accent">Recomendado pra quem corre</span>
+          <span className="block text-[12px] font-medium text-accent">{featured.weekly ? "A semana inteira, com corrida no fim de semana" : "Recomendado pra quem corre"}</span>
           <span className="type-title block text-[16px] text-ink">{featured.name}</span>
           <span className="block text-[13px] text-muted">{meta(featured)}</span>
         </span>
@@ -46,7 +46,10 @@ export function ProgramsGallery({ onAdded }: { onAdded?: () => void; compact?: b
             <li key={p.id}>
               <button type="button" onClick={() => setOpen(p)} className="group flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2">
                 <I size={17} className="shrink-0 text-accent" aria-hidden />
-                <span className="min-w-0 flex-1 truncate text-[14.5px] text-ink">{p.name}</span>
+                <span className="min-w-0 flex-1 truncate text-[14.5px] text-ink">
+                  {p.name}
+                  {p.id === "corredor" && <span className="ml-2 rounded-full bg-accent/12 px-2 py-0.5 text-[11px] font-medium text-accent">Pra quem corre</span>}
+                </span>
                 <span className="num hidden shrink-0 text-[12.5px] text-muted sm:inline">{meta(p)}</span>
                 <ChevronRight size={16} className="shrink-0 text-faint transition-transform group-hover:translate-x-0.5" aria-hidden />
               </button>

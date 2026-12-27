@@ -8,6 +8,8 @@ export interface ProgramWorkout {
   title: string;
   focus: string;
   items: Item[];
+  /** Treino de corrida (abre a corrida com GPS). */
+  run?: boolean;
 }
 
 export interface Program {
@@ -20,10 +22,112 @@ export interface Program {
   pitch: string;
   /** Como encaixar na semana. */
   howTo: string;
+  /** Uma ficha por dia da semana, de segunda (0) a domingo (6). */
+  weekly?: boolean;
   workouts: ProgramWorkout[];
 }
 
 export const PROGRAMS: Program[] = [
+  {
+    id: "semana",
+    name: "Minha semana: segunda a domingo",
+    level: "Intermediário",
+    days: "7 dias",
+    where: "Academia",
+    minutes: 60,
+    pitch: "Um grupo muscular por dia de segunda a sexta, e corrida no fim de semana.",
+    howTo:
+      "Segunda peito e tríceps, terça quadríceps, quarta costas e bíceps, quinta posterior e glúteos, sexta ombros. Sábado tiros e domingo longão leve. O FORGE mostra qual é o treino de hoje.",
+    weekly: true,
+    workouts: [
+      {
+        title: "Segunda",
+        focus: "Peito e tríceps",
+        items: [
+          ["supino-reto", 4, "8-10", 90],
+          ["supino-inclinado-halteres", 3, "10", 75],
+          ["crucifixo", 3, "12", 60],
+          ["crossover", 3, "12-15", 60],
+          ["triceps-pulley", 3, "12", 60],
+          ["triceps-testa", 3, "10", 60],
+          ["triceps-corda", 3, "15", 45],
+        ],
+      },
+      {
+        title: "Terça",
+        focus: "Quadríceps",
+        items: [
+          ["agachamento-livre", 4, "8-10", 120],
+          ["leg-press", 4, "12", 90],
+          ["hack", 3, "10", 90],
+          ["cadeira-extensora", 4, "12-15", 60],
+          ["afundo", 3, "10", 75],
+          ["panturrilha-em-pe", 4, "15", 45],
+        ],
+      },
+      {
+        title: "Quarta",
+        focus: "Costas e bíceps",
+        items: [
+          ["puxada-frente", 4, "10", 75],
+          ["remada-curvada", 4, "8-10", 90],
+          ["remada-baixa", 3, "12", 60],
+          ["remada-unilateral", 3, "10", 60],
+          ["rosca-direta", 3, "10", 60],
+          ["rosca-martelo", 3, "12", 60],
+          ["rosca-scott", 2, "12", 60],
+        ],
+      },
+      {
+        title: "Quinta",
+        focus: "Posterior e glúteos",
+        items: [
+          ["terra-romeno", 4, "8", 120],
+          ["mesa-flexora", 4, "10-12", 60],
+          ["elevacao-pelvica", 4, "10", 90],
+          ["bulgaro", 3, "10", 75],
+          ["cadeira-flexora", 3, "12", 60],
+          ["abdutora", 3, "15", 45],
+          ["panturrilha-sentado", 4, "15", 45],
+        ],
+      },
+      {
+        title: "Sexta",
+        focus: "Ombros",
+        items: [
+          ["desenvolvimento-halteres", 4, "8-10", 90],
+          ["elevacao-lateral", 4, "12-15", 45],
+          ["elevacao-frontal", 3, "12", 45],
+          ["crucifixo-inverso", 3, "15", 45],
+          ["face-pull", 3, "15", 45],
+          ["encolhimento", 3, "12", 60],
+          ["prancha", 3, "45s", 45],
+        ],
+      },
+      {
+        title: "Sábado",
+        focus: "Corrida intervalada",
+        run: true,
+        items: [
+          ["Aquecimento em trote leve", 1, "10 min"],
+          ["Educativos de corrida", 3, "30 m", 30],
+          ["Tiros de 400 m forte", 6, "400 m", 90],
+          ["Trote de volta à calma", 1, "10 min"],
+          ["Alongamento", 1, "5 min"],
+        ],
+      },
+      {
+        title: "Domingo",
+        focus: "Longão leve",
+        run: true,
+        items: [
+          ["Corrida longa e leve", 1, "40-60 min"],
+          ["Mobilidade de quadril", 2, "10", 30],
+          ["Alongamento", 1, "10 min"],
+        ],
+      },
+    ],
+  },
   {
     id: "corredor",
     name: "Força para corredores",
@@ -265,16 +369,28 @@ export function itemToExercise([key, sets, reps, restSec]: Item): PlanExercise {
 }
 
 /** As fichas de um programa, prontas para ir para "Meus treinos". */
-export function programPlans(p: Program): { title: string; exercises: PlanExercise[]; programId: string; order: number }[] {
+export function programPlans(p: Program): { title: string; exercises: PlanExercise[]; programId: string; order: number; kind?: "run" }[] {
   return p.workouts.map((w, i) => ({
     title: p.workouts.length > 1 && !w.title.includes(p.name) ? `${w.title} · ${w.focus}` : w.title,
     exercises: w.items.map(itemToExercise),
     programId: p.id,
     order: i,
+    ...(w.run ? { kind: "run" as const } : {}),
   }));
 }
 
 export const findProgram = (id: string | undefined) => PROGRAMS.find((p) => p.id === id);
+
+/** Dia da semana de segunda (0) a domingo (6). */
+export const weekdayIndex = (date: string) => (new Date(`${date}T12:00:00`).getDay() + 6) % 7;
+
+/** A ficha de hoje em programas semanais (por id do programa). */
+export function todayPlanId(plans: WorkoutPlan[], today: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  const wd = weekdayIndex(today);
+  for (const p of plans) if (p.programId && findProgram(p.programId)?.weekly && p.order === wd) out[p.programId] = p.id;
+  return out;
+}
 
 /** Qual ficha vem agora na sequência do programa (depois da última registrada). */
 export function nextPlanId(plans: WorkoutPlan[], workouts: StrengthWorkout[]): Record<string, string> {
@@ -283,7 +399,7 @@ export function nextPlanId(plans: WorkoutPlan[], workouts: StrengthWorkout[]): R
   for (const p of plans) if (p.programId) byProgram.set(p.programId, [...(byProgram.get(p.programId) ?? []), p]);
   const sorted = [...workouts].sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
   for (const [prog, list] of byProgram) {
-    if (list.length < 2) continue;
+    if (list.length < 2 || findProgram(prog)?.weekly) continue;
     const ordered = [...list].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
     const last = sorted.find((w) => ordered.some((p) => p.title === w.title));
     const i = last ? ordered.findIndex((p) => p.title === last.title) : -1;

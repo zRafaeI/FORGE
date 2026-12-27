@@ -163,7 +163,13 @@ function TrainingContent({ today }: { today: string }) {
 
       {mode === "musculacao" ? (
         <div className="flex flex-col gap-12">
-          <PlansSection onStart={(p) => setRepeating(planToTemplate(p, today))} />
+          <PlansSection
+            onStart={(p) => setRepeating(planToTemplate(p, today))}
+            onStartRun={() => {
+              setMode("corrida");
+              setLive(true);
+            }}
+          />
 
           {t.workouts.length > 0 && (
             <>

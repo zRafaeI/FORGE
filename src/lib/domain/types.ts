@@ -154,6 +154,8 @@ export interface WorkoutPlan {
   /** Veio de um treino pronto: qual programa e a posição na sequência (A, B, C…). */
   programId?: string;
   order?: number;
+  /** "run": ficha de corrida (abre a corrida com GPS em vez do registro de musculação). */
+  kind?: "run";
   createdAt: string;
   updatedAt: string;
 }

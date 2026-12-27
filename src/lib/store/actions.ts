@@ -783,7 +783,7 @@ export function setPromiseFor(data: ForgeData, date: DateKey, text: string): For
 /** Adiciona as fichas de um treino pronto em "Meus treinos" (editáveis como qualquer outra). */
 export function addProgramPlans(
   data: ForgeData,
-  plans: { title: string; exercises: WorkoutPlan["exercises"]; programId: string; order: number }[],
+  plans: { title: string; exercises: WorkoutPlan["exercises"]; programId: string; order: number; kind?: "run" }[],
   now = new Date(),
 ): ForgeData {
   const ts = now.toISOString();
