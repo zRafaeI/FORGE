@@ -35,6 +35,7 @@ import { NowCard } from "./now-card";
 import { GoalsCard } from "@/features/goals/goals-card";
 import { PalavraCard } from "@/features/palavra/palavra-card";
 import { WeekRecap } from "./week-recap";
+import { Avatar } from "@/components/ui/avatar";
 import { RemindersCard } from "@/features/reminders/reminders-card";
 import { TimelineItem } from "@/features/routine/routine-page";
 import { closedStreak, countdownState } from "@/lib/logic/countdown";
@@ -112,11 +113,18 @@ function DashboardContent({ now }: { now: Date }) {
     <div className="flex flex-col gap-12">
       <InstallBanner />
       {/* Cabeçalho */}
-      <header className="animate-in">
-        <p className="text-sm text-muted">{formatLongDate(today)}</p>
-        <h1 className="type-display mt-1.5 text-[2rem] sm:text-[2.6rem]">
-          {greetingFor(now)}, {profile.name}.
-        </h1>
+      <header className="animate-in flex items-center gap-4">
+        {profile.avatar && (
+          <Link href="/configuracoes" aria-label="Seu perfil" className="shrink-0">
+            <Avatar name={profile.name} src={profile.avatar} size={56} className="ring-2 ring-accent/50 ring-offset-2 ring-offset-bg" />
+          </Link>
+        )}
+        <div className="min-w-0">
+          <p className="text-sm text-muted">{formatLongDate(today)}</p>
+          <h1 className="type-display mt-1.5 text-[2rem] sm:text-[2.6rem]">
+            {greetingFor(now)}, {profile.name}.
+          </h1>
+        </div>
       </header>
 
       {/* Domingo e segunda: resumo da semana */}

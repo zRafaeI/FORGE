@@ -82,6 +82,8 @@ export interface Profile {
   sleepTime: TimeOfDay;
   focusAreas: CategoryId[];
   faithEnabled: boolean;
+  /** Foto de perfil pequena (JPEG em data URL, ~256 px). */
+  avatar?: string;
   onboardedAt: string;
 }
 

@@ -54,6 +54,12 @@ export const habitInputSchema = z.object({
 });
 export type HabitInput = z.infer<typeof habitInputSchema>;
 
+/** Foto de perfil: imagem pequena em data URL. */
+const avatarSchema = z
+  .string()
+  .max(150_000, "A foto ficou grande demais.")
+  .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, "Formato de foto inválido.");
+
 export const profileInputSchema = z
   .object({
     name: z.string().trim().min(1, "Diga como você quer ser chamado.").max(40, "Use no máximo 40 caracteres."),
@@ -61,6 +67,7 @@ export const profileInputSchema = z
     sleepTime: time,
     focusAreas: z.array(z.enum(CATEGORY_IDS)).min(1, "Escolha pelo menos uma área."),
     faithEnabled: z.boolean(),
+    avatar: avatarSchema.optional(),
   })
   .refine((p) => p.wakeTime !== p.sleepTime, {
     message: "O horário de dormir precisa ser diferente do de acordar.",
@@ -149,6 +156,7 @@ const forgeDataV2Shape = {
       sleepTime: time,
       focusAreas: z.array(z.enum(CATEGORY_IDS)),
       faithEnabled: z.boolean(),
+      avatar: avatarSchema.optional(),
       onboardedAt: z.string(),
     })
     .nullable(),

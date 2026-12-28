@@ -59,3 +59,12 @@ describe("metas de qualquer tipo", () => {
     expect(withUnit(3, "livros")).toBe("3 livros");
   });
 });
+
+describe("foto de perfil", () => {
+  it("aceita data URL pequena e recusa outra coisa", async () => {
+    const { profileInputSchema } = await import("@/lib/domain/schemas");
+    const base = { name: "Rafael", wakeTime: "05:00", sleepTime: "22:00", focusAreas: ["treino"], faithEnabled: false };
+    expect(profileInputSchema.safeParse({ ...base, avatar: "data:image/jpeg;base64,/9j/4AAQSkZJRg==" }).success).toBe(true);
+    expect(profileInputSchema.safeParse({ ...base, avatar: "https://exemplo.com/foto.jpg" }).success).toBe(false);
+  });
+});

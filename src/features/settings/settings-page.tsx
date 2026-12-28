@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Avatar, avatarFromFile } from "@/components/ui/avatar";
 import Link from "next/link";
-import { BarChart3, Bell, ChevronRight, Download, Eraser, LogOut, Palette, ShieldCheck, Smartphone, Trash2, Upload } from "lucide-react";
+import { BarChart3, Bell, Camera, ChevronRight, Download, Eraser, LogOut, Palette, ShieldCheck, Smartphone, Trash2, Upload } from "lucide-react";
 import { DeleteAccount } from "./delete-account";
 import { isAdmin } from "@/lib/challenges/client";
 import { useInstall } from "@/features/install/use-install";
@@ -42,7 +43,9 @@ export function SettingsPage() {
   const [wakeTime, setWake] = useState(p.wakeTime);
   const [sleepTime, setSleep] = useState(p.sleepTime);
   const [areas, setAreas] = useState<CategoryId[]>(p.focusAreas);
-  const [faith, setFaith] = useState(p.faithEnabled);
+  const [avatar, setAvatar] = useState(p.avatar);
+  const [photoErr, setPhotoErr] = useState("");
+  const photoRef = useRef<HTMLInputElement>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirmReset, setConfirmReset] = useState(false);
   const [panel, setPanel] = useState<"profile" | "appearance" | "reminder" | "install" | null>(null);
@@ -57,12 +60,13 @@ export function SettingsPage() {
     name !== p.name ||
     wakeTime !== p.wakeTime ||
     sleepTime !== p.sleepTime ||
-    faith !== p.faithEnabled ||
+    avatar !== p.avatar ||
     areas.join() !== p.focusAreas.join();
 
   function save(e: React.FormEvent) {
     e.preventDefault();
-    const r = profileInputSchema.safeParse({ name, wakeTime, sleepTime, focusAreas: areas, faithEnabled: faith });
+    // Fé e propósito segue a área de foco escolhida (sem caixa separada).
+    const r = profileInputSchema.safeParse({ name, wakeTime, sleepTime, focusAreas: areas, faithEnabled: areas.includes("fe"), avatar });
     if (!r.success) {
       setErrors(fieldErrors(r.error));
       return;
@@ -111,9 +115,7 @@ export function SettingsPage() {
           onClick={() => setPanel("profile")}
           className="surface flex items-center gap-4 rounded-xl p-4 text-left transition-colors hover:border-line-strong"
         >
-          <span className="type-title flex size-12 shrink-0 items-center justify-center rounded-full bg-accent text-lg text-on-accent" aria-hidden>
-            {p.name.trim().charAt(0).toUpperCase() || "F"}
-          </span>
+          <Avatar name={p.name} src={p.avatar} size={48} />
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-medium">{p.name}</span>
             <span className="block truncate text-[13px] text-muted">{cloud ? auth.user!.email : "Salvo neste navegador"}</span>
@@ -165,6 +167,41 @@ export function SettingsPage() {
 
       <Dialog open={panel === "profile"} onClose={() => setPanel(null)} title="Perfil e ritmo" size="sm">
         <form onSubmit={save} className="flex flex-col gap-6" noValidate aria-label="Perfil e ritmo">
+          <div className="flex items-center gap-4">
+            <Avatar name={name || p.name} src={avatar} size={72} />
+            <div className="flex flex-col items-start gap-1.5">
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="secondary" icon={<Camera size={15} />} onClick={() => photoRef.current?.click()}>
+                  {avatar ? "Trocar foto" : "Colocar foto"}
+                </Button>
+                {avatar && (
+                  <Button size="sm" variant="ghost" onClick={() => setAvatar(undefined)}>
+                    Remover
+                  </Button>
+                )}
+              </div>
+              <p className="min-h-4 text-xs text-warn" aria-live="polite">
+                {photoErr}
+              </p>
+            </div>
+            <input
+              ref={photoRef}
+              type="file"
+              accept="image/*"
+              hidden
+              onChange={async (e) => {
+                const f = e.target.files?.[0];
+                e.target.value = "";
+                if (!f) return;
+                setPhotoErr("");
+                try {
+                  setAvatar(await avatarFromFile(f));
+                } catch {
+                  setPhotoErr("Não deu para abrir essa imagem. Tente outra.");
+                }
+              }}
+            />
+          </div>
           <Field label="Nome" error={errors.name}>
             {(f) => <Input {...f} value={name} onChange={(e) => setName(e.target.value)} />}
           </Field>
@@ -187,13 +224,6 @@ export function SettingsPage() {
             </div>
             {errors.focusAreas && <p className="mt-2 text-xs text-warn">{errors.focusAreas}</p>}
           </div>
-          <label className="flex items-start gap-3 rounded-md border border-line-soft bg-surface p-4">
-            <input type="checkbox" checked={faith} onChange={(e) => setFaith(e.target.checked)} className="mt-0.5 size-4 accent-accent" />
-            <span>
-              <span className="block text-sm">Usar a seção Fé e propósito</span>
-              <span className="mt-0.5 block text-xs leading-relaxed text-faint">Desativar não apaga registros.</span>
-            </span>
-          </label>
           <Button type="submit" variant="primary" disabled={!dirty}>
             Salvar perfil
           </Button>
