@@ -61,3 +61,17 @@ describe("trocar de rotina sem duplicar", () => {
     expect(extras).toHaveLength(0);
   });
 });
+
+describe("fotos dos pratos", () => {
+  it("toda refeição das rotinas de treino tem foto na primeira ideia, e os arquivos existem", async () => {
+    const { photoFor } = await import("./routines");
+    const fs = await import("node:fs");
+    for (const r of MEAL_ROUTINES)
+      for (const m of r.meals) {
+        if (m.name.includes("Antes do treino") && r.id === "barriga-manha") continue;
+        const p = photoFor(m.ideas[0]);
+        expect(p, `${r.id} · ${m.name}`).toBeTruthy();
+        expect(fs.existsSync(`public${p}`)).toBe(true);
+      }
+  });
+});

@@ -107,3 +107,40 @@ export function plateOf(meals: MealLog[]) {
   else tip = "Prato equilibrado hoje. É assim que o resultado vem.";
   return { count, n, tip };
 }
+
+/* ---------- Fotos dos pratos (geradas para as ideias das rotinas) ---------- */
+
+const PHOTO_BY_IDEA: [string, string][] = [
+  ["Café preto + 1 banana", "cafe-banana"],
+  ["3 ovos mexidos + 1 fatia de pão integral + 1 fruta", "ovos-pao-fruta"],
+  ["3 ovos + pão integral + fruta", "ovos-pao-fruta"],
+  ["Ovos + pão + fruta", "ovos-pao-fruta"],
+  ["Iogurte natural + 2 colheres de aveia + banana", "iogurte-aveia"],
+  ["Iogurte + aveia + fruta", "iogurte-aveia"],
+  ["Iogurte + fruta", "iogurte-aveia"],
+  ["Fruta + iogurte", "iogurte-aveia"],
+  ["Tapioca pequena com 2 ovos + café", "tapioca-ovos-cafe"],
+  ["1 fruta + um punhado de castanhas", "fruta-castanhas"],
+  ["Fruta + castanhas", "fruta-castanhas"],
+  ["2 ovos cozidos + 1 fruta", "ovos-cozidos-laranja"],
+  ["2 ovos + 1 fruta", "ovos-cozidos-laranja"],
+  ["Ovos cozidos", "ovos-cozidos-laranja"],
+  ["Metade do prato salada e legumes + 1 palma de frango ou carne + 2 a 3 colheres de arroz e feijão", "almoco-frango-salada"],
+  ["Metade do prato salada e legumes + proteína + arroz e feijão", "almoco-frango-salada"],
+  ["Arroz, feijão, proteína e salada", "almoco-frango-salada"],
+  ["Peixe + legumes + batata-doce", "peixe-batata-doce"],
+  ["Peixe + salada + batata-doce pequena", "peixe-batata-doce"],
+  ["Sanduíche de pão integral com frango ou atum", "sanduiche-frango"],
+  ["Banana + 1 colher de pasta de amendoim", "banana-amendoim"],
+  ["Frango ou carne + muitos legumes + batata ou arroz (pouco)", "jantar-frango-legumes"],
+  ["Proteína + muitos legumes, pouco carboidrato", "jantar-frango-legumes"],
+  ["Proteína + legumes + arroz", "jantar-frango-legumes"],
+  ["Omelete de 3 ovos com legumes + salada", "omelete-salada"],
+  ["Omelete com legumes + salada", "omelete-salada"],
+  ["Omelete + salada", "omelete-salada"],
+];
+const keyOf = (s: string) => s.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+const PHOTOS = new Map(PHOTO_BY_IDEA.map(([idea, file]) => [keyOf(idea), `/meals/${file}.webp`]));
+
+/** A foto do prato de uma ideia, se houver. */
+export const photoFor = (idea: string): string | undefined => PHOTOS.get(keyOf(idea));

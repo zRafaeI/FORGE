@@ -194,7 +194,7 @@ function NutritionContent({ today }: { today: string }) {
                           <MealGroups meal={log} />
                         </>
                       ) : planned.ideas?.length ? (
-                        <MealIdeas ideas={planned.ideas} />
+                        <MealIdeas ideas={planned.ideas} meal={planned.name} />
                       ) : (
                         <p className="mt-0.5 text-xs text-faint">{isFuture ? "Planejado" : "Toque no círculo quando comer"}</p>
                       )}

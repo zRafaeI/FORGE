@@ -5,7 +5,7 @@ import { Apple, Beef, Check, ChevronRight, ClipboardList, Leaf, ListChecks, Plus
 import type { FoodGroup, MealLog } from "@/lib/domain/types";
 import { useForge } from "@/lib/store/forge-store";
 import { addShoppingExtra, applyMealRoutine, removeShoppingExtra, resetShopping, toggleMealGroup, toggleShoppingItem } from "@/lib/store/actions";
-import { findRoutine, GROUPS, MEAL_ROUTINES, plateOf, type MealRoutine } from "@/lib/nutrition/routines";
+import { findRoutine, GROUPS, MEAL_ROUTINES, photoFor, plateOf, type MealRoutine } from "@/lib/nutrition/routines";
 import { Button, IconButton } from "@/components/ui/button";
 import { ConfirmDialog, Dialog } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/form";
@@ -86,8 +86,14 @@ function RoutineDialog({ routine, onClose }: { routine: MealRoutine | null; onCl
           <div className="flex flex-col gap-5">
             <ol className="divide-y divide-line-soft rounded-md border border-line-soft">
               {routine.meals.map((m) => (
-                <li key={m.name} className="flex gap-3 px-3.5 py-3">
-                  <span className="num w-12 shrink-0 pt-0.5 text-[13px] text-muted">{m.time}</span>
+                <li key={m.name} className="flex items-start gap-3 px-3.5 py-3">
+                  {photoFor(m.ideas[0]) ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={photoFor(m.ideas[0])} alt="" width={56} height={56} loading="lazy" className="size-14 shrink-0 rounded-md object-cover" />
+                  ) : (
+                    <span className="size-14 shrink-0 rounded-md bg-surface-2" aria-hidden />
+                  )}
+                  <span className="num w-11 shrink-0 pt-0.5 text-[13px] text-muted">{m.time}</span>
                   <span className="min-w-0">
                     <span className="block text-[14.5px] font-semibold text-ink">{m.name}</span>
                     <span className="mt-0.5 block text-[13px] leading-snug text-muted">{m.ideas.join(" · ou ")}</span>
@@ -337,19 +343,44 @@ export function MealGroups({ meal }: { meal: MealLog }) {
   );
 }
 
-/** Ideias do que comer numa refeição planejada (a primeira, e as outras ao tocar). */
-export function MealIdeas({ ideas }: { ideas?: string[] }) {
-  const [all, setAll] = useState(false);
+/** Ideias do que comer numa refeição planejada: a primeira com a foto do prato, e todas ao tocar. */
+export function MealIdeas({ ideas, meal }: { ideas?: string[]; meal: string }) {
+  const [open, setOpen] = useState(false);
   if (!ideas?.length) return null;
+  const photo = photoFor(ideas[0]);
   return (
-    <p className="mt-0.5 text-[13px] leading-snug text-muted">
-      <span className="text-faint">Ideia: </span>
-      {all ? ideas.join(" · ou ") : ideas[0]}
-      {ideas.length > 1 && !all && (
-        <button type="button" className="ml-1.5 text-[12px] text-accent hover:underline" onClick={() => setAll(true)}>
-          +{ideas.length - 1} {ideas.length - 1 === 1 ? "ideia" : "ideias"}
-        </button>
-      )}
-    </p>
+    <>
+      <button type="button" onClick={() => setOpen(true)} className="group mt-1.5 flex w-full items-center gap-3 text-left">
+        {photo && (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={photo} alt="" width={52} height={52} loading="lazy" className="size-[52px] shrink-0 rounded-md object-cover ring-1 ring-line-soft transition-transform group-hover:scale-105" />
+        )}
+        <span className="min-w-0 text-[13px] leading-snug text-muted">
+          <span className="text-faint">Ideia: </span>
+          {ideas[0]}
+          {ideas.length > 1 && <span className="ml-1.5 text-[12px] text-accent">+{ideas.length - 1} {ideas.length - 1 === 1 ? "ideia" : "ideias"}</span>}
+        </span>
+      </button>
+      <Dialog open={open} onClose={() => setOpen(false)} title={meal} description="Escolha o que combina com o seu dia." size="lg">
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {ideas.map((i) => {
+            const p = photoFor(i);
+            return (
+              <li key={i} className="overflow-hidden rounded-lg border border-line-soft bg-surface">
+                {p ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={p} alt={`Prato: ${i}`} width={384} height={384} loading="lazy" className="aspect-square w-full object-cover" />
+                ) : (
+                  <div className="flex aspect-[2/1] w-full items-center justify-center bg-surface-2 text-faint">
+                    <ClipboardList size={22} aria-hidden />
+                  </div>
+                )}
+                <p className="px-3.5 py-3 text-[14px] leading-snug text-ink">{i}</p>
+              </li>
+            );
+          })}
+        </ul>
+      </Dialog>
+    </>
   );
 }
