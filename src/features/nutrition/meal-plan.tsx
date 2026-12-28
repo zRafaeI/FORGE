@@ -170,7 +170,7 @@ export function RoutineBanner() {
       </div>
       <Dialog open={rules} onClose={() => setRules(false)} title="O que faz a diferença" description={r.name}>
         <RulesList rules={r.rules} />
-        <p className="mt-4 text-[12.5px] text-faint">Não existe dieta que tira gordura só da barriga: ela sai junto com a do corpo todo, com constância, sono e treino.</p>
+        <p className="mt-4 text-[12.5px] text-faint">Não existe dieta que tira gordura de um lugar só: ela sai do corpo todo, com constância, sono e treino.</p>
       </Dialog>
       <ShoppingDialog open={shop} onClose={() => setShop(false)} routine={r} />
       <Dialog open={change} onClose={() => setChange(false)} title="Trocar de rotina" size="lg">

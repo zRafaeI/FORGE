@@ -24,7 +24,7 @@ const RULES_BARRIGA = [
   "Carboidrato na medida: 2 a 3 colheres de arroz, com feijão. Mais perto do treino, menos à noite.",
   "Água o dia todo. Refrigerante e suco de caixinha só de vez em quando.",
   "Doce e fritura no máximo numa refeição livre na semana.",
-  "Álcool pesa muito na barriga: quanto menos, melhor.",
+  "Álcool atrapalha muito: quanto menos, melhor.",
   "Depois do jantar, cozinha fechada. Dormir bem também emagrece.",
 ];
 
@@ -39,7 +39,7 @@ const SHOP_BASE = [
 export const MEAL_ROUTINES: MealRoutine[] = [
   {
     id: "barriga-noite",
-    name: "Perder barriga · quem treina à noite",
+    name: "Quem treina à noite",
     fit: "Corrida cedo, trabalho durante o dia e academia à noite",
     pitch: "Comida de verdade em horários fixos, com proteína o dia todo e menos carboidrato à noite.",
     meals: [
@@ -56,7 +56,7 @@ export const MEAL_ROUTINES: MealRoutine[] = [
   },
   {
     id: "barriga-manha",
-    name: "Perder barriga · quem treina de manhã",
+    name: "Quem treina de manhã",
     fit: "Treino logo cedo e o resto do dia mais tranquilo",
     pitch: "Carboidrato concentrado depois do treino e refeições mais leves no fim do dia.",
     meals: [
@@ -104,6 +104,6 @@ export function plateOf(meals: MealLog[]) {
   else if (count.proteina < n) tip = `Proteína em ${count.proteina} de ${n} ${n === 1 ? "refeição" : "refeições"}. Ela segura a fome e protege o músculo.`;
   else if (!count.vegetais) tip = "Faltou verdura hoje. Capricha na salada no próximo prato.";
   else if (!count.fruta) tip = "Ainda sem fruta hoje. Uma no lanche já resolve.";
-  else tip = "Prato equilibrado hoje. É isso que faz a barriga ir embora.";
+  else tip = "Prato equilibrado hoje. É assim que o resultado vem.";
   return { count, n, tip };
 }
