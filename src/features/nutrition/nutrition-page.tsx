@@ -63,6 +63,8 @@ function NutritionContent({ today }: { today: string }) {
   });
   const { slots, extras } = useMemo(() => dayPlan(n, date), [n, date]);
   const isToday = date === today;
+  const isFuture = date > today;
+  const maxDate = addDays(today, 7);
   const week = useMemo(() => nutritionHistory(n, today, 7).reverse(), [n, today]);
   const latest = useRef(data);
   latest.current = data;
@@ -104,7 +106,7 @@ function NutritionContent({ today }: { today: string }) {
         description="Seus horários de refeição, o que teve no prato e a água do dia. Sem contar calorias."
         actions={
           <>
-            <Button variant="primary" icon={<Plus size={16} />} onClick={() => setMealDialog({ prefill: { date } })}>
+            <Button variant="primary" icon={<Plus size={16} />} onClick={() => setMealDialog({ prefill: { date: isFuture ? today : date } })}>
               Registrar refeição
             </Button>
             <Button icon={<CalendarClock size={16} />} onClick={() => setPlanOpen(true)}>
@@ -125,9 +127,9 @@ function NutritionContent({ today }: { today: string }) {
                 <ChevronLeft size={18} />
               </IconButton>
               <h2 id="meals-title" className="type-title px-2 text-lg" aria-live="polite">
-                {isToday ? "Hoje" : formatLongDate(date)}
+                {isToday ? "Hoje" : date === addDays(today, 1) ? "Amanhã" : formatLongDate(date)}
               </h2>
-              <IconButton label="Próximo dia" onClick={() => setDate((d) => addDays(d, 1))} disabled={isToday} className="disabled:opacity-30">
+              <IconButton label="Próximo dia" onClick={() => setDate((d) => addDays(d, 1))} disabled={date >= maxDate} className="disabled:opacity-30">
                 <ChevronRight size={18} />
               </IconButton>
               {!isToday && (
@@ -144,7 +146,7 @@ function NutritionContent({ today }: { today: string }) {
                   title="Nada registrado neste dia"
                   description="Registre o que comeu para manter seu histórico."
                   action={
-                    <Button size="sm" icon={<Plus size={15} />} onClick={() => setMealDialog({ prefill: { date } })}>
+                    <Button size="sm" icon={<Plus size={15} />} onClick={() => setMealDialog({ prefill: { date: isFuture ? today : date } })}>
                       Registrar refeição
                     </Button>
                   }
@@ -156,7 +158,7 @@ function NutritionContent({ today }: { today: string }) {
                     <Button size="sm" variant="ghost" icon={<CalendarClock size={15} />} onClick={() => setPlanOpen(true)}>
                       Planejar horários
                     </Button>
-                    <Button size="sm" variant="ghost" icon={<Plus size={15} />} onClick={() => setMealDialog({ prefill: { date } })}>
+                    <Button size="sm" variant="ghost" icon={<Plus size={15} />} onClick={() => setMealDialog({ prefill: { date: isFuture ? today : date } })}>
                       Registrar refeição
                     </Button>
                   </div>
@@ -167,11 +169,15 @@ function NutritionContent({ today }: { today: string }) {
                 {slots.map(({ planned, log }) => (
                   <li key={planned.id} className="flex items-start gap-4 border-b border-line-soft py-3.5">
                     <span className="pt-0.5">
-                      <CheckButton
-                        status={log ? "done" : undefined}
-                        label={planned.name}
-                        onToggle={() => (log ? removeMeal(log) : quickLog(planned))}
-                      />
+                      {isFuture ? (
+                        <span className="block size-7 rounded-full border-2 border-dashed border-line" aria-hidden />
+                      ) : (
+                        <CheckButton
+                          status={log ? "done" : undefined}
+                          label={planned.name}
+                          onToggle={() => (log ? removeMeal(log) : quickLog(planned))}
+                        />
+                      )}
                     </span>
                     <span className={cn("num w-12 shrink-0 pt-0.5 text-sm", log ? "text-muted" : "text-faint")}>{log?.time ?? planned.time}</span>
                     <div className="min-w-0 flex-1">
@@ -190,7 +196,7 @@ function NutritionContent({ today }: { today: string }) {
                       ) : planned.ideas?.length ? (
                         <MealIdeas ideas={planned.ideas} />
                       ) : (
-                        <p className="mt-0.5 text-xs text-faint">Toque no círculo quando comer</p>
+                        <p className="mt-0.5 text-xs text-faint">{isFuture ? "Planejado" : "Toque no círculo quando comer"}</p>
                       )}
                     </div>
                     {log && mealMenu(log)}
@@ -217,8 +223,16 @@ function NutritionContent({ today }: { today: string }) {
           </section>
 
           <div className="flex flex-col gap-6">
-            <PlateCard meals={n.meals.filter((m) => m.date === date)} />
-            <WaterCard date={date} today={today} />
+            {isFuture ? (
+              <p className="rounded-lg border border-dashed border-line px-4 py-3 text-[13.5px] leading-relaxed text-muted">
+                Prévia do dia. O prato e a água aparecem quando o dia chegar.
+              </p>
+            ) : (
+              <>
+                <PlateCard meals={n.meals.filter((m) => m.date === date)} />
+                <WaterCard date={date} today={today} />
+              </>
+            )}
           </div>
         </div>
 
