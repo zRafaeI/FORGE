@@ -802,12 +802,21 @@ export function addProgramPlans(
 /** Troca o plano pelas refeições de uma rotina pronta (com as ideias do que comer). */
 export function applyMealRoutine(data: ForgeData, routineId: string, meals: { name: string; time: string; ideas: string[] }[]): ForgeData {
   const plan = meals.map((m) => ({ id: newId(), name: m.name, time: m.time, ideas: m.ideas }));
+  const key = (s: string) => s.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  const used = new Set<string>();
   return withNutrition(data, (n) => ({
     ...n,
     plan,
     routineId,
     shopping: { checked: [], extra: n.shopping?.extra ?? [] },
-    meals: n.meals.map((m) => (m.plannedMealId ? { ...m, plannedMealId: undefined } : m)),
+    // Refeições já marcadas: se o nome bate com um horário da rotina nova, passam para ele.
+    meals: n.meals.map((m) => {
+      if (!m.plannedMealId) return m;
+      const p = plan.find((x) => key(x.name) === key(m.name) && !used.has(`${m.date}|${x.id}`));
+      if (!p) return { ...m, plannedMealId: undefined };
+      used.add(`${m.date}|${p.id}`);
+      return { ...m, plannedMealId: p.id };
+    }),
   }));
 }
 

@@ -19,11 +19,25 @@ export interface PlanSlot {
  * Cruza o plano diário com o que foi registrado no dia.
  * Um registro cumpre um item do plano quando aponta para ele (plannedMealId).
  */
+const norm = (s: string) => s.toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+const sameName = (a: string, b: string) => norm(a) === norm(b);
+
 export function dayPlan(n: NutritionData, date: DateKey): { slots: PlanSlot[]; extras: MealLog[] } {
   const logs = n.meals.filter((m) => m.date === date);
-  const slots = [...n.plan]
-    .sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time))
-    .map((planned) => ({ planned, log: logs.find((l) => l.plannedMealId === planned.id) }));
+  const planIds = new Set(n.plan.map((p) => p.id));
+  const taken = new Set<string>();
+  const sorted = [...n.plan].sort((a, b) => timeToMinutes(a.time) - timeToMinutes(b.time));
+  // Primeiro pelo vínculo; depois, uma refeição solta com o mesmo nome ocupa o horário do plano.
+  const byId = new Map(sorted.map((p) => [p.id, logs.find((l) => l.plannedMealId === p.id)]));
+  byId.forEach((l) => l && taken.add(l.id));
+  const slots = sorted.map((planned) => {
+    let log = byId.get(planned.id);
+    if (!log) {
+      log = logs.find((l) => !taken.has(l.id) && (!l.plannedMealId || !planIds.has(l.plannedMealId)) && sameName(l.name, planned.name));
+      if (log) taken.add(log.id);
+    }
+    return { planned, log };
+  });
   const used = new Set(slots.map((s) => s.log?.id).filter(Boolean));
   const extras = logs
     .filter((l) => !used.has(l.id))

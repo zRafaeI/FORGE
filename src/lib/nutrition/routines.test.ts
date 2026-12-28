@@ -39,3 +39,25 @@ describe("rotinas de refeição", () => {
     expect(toggleShoppingItem(d, "Ovos (2 dúzias)").nutrition.shopping?.checked).toEqual([]);
   });
 });
+
+describe("trocar de rotina sem duplicar", () => {
+  it("refeição já marcada com o mesmo nome vai para o horário novo", async () => {
+    const { dayPlan } = await import("@/lib/logic/nutrition");
+    let d = setPlan(structuredClone(EMPTY_DATA), [{ name: "Almoço", time: "12:00" }, { name: "Ceia", time: "23:00" }]);
+    const almoco = d.nutrition.plan[0].id;
+    d = addMeal(d, { date: "2026-12-27", name: "Almoço", plannedMealId: almoco, time: "12:10" });
+    d = addMeal(d, { date: "2026-12-27", name: "Ceia", plannedMealId: d.nutrition.plan[1].id, time: "23:00" });
+    d = applyMealRoutine(d, MEAL_ROUTINES[1].id, MEAL_ROUTINES[1].meals);
+    const { slots, extras } = dayPlan(d.nutrition, "2026-12-27");
+    expect(slots.find((s) => s.planned.name === "Almoço")?.log?.time).toBe("12:10");
+    expect(extras.map((e) => e.name)).toEqual(["Ceia"]);
+  });
+  it("refeições soltas com o mesmo nome também ocupam o horário", async () => {
+    const { dayPlan } = await import("@/lib/logic/nutrition");
+    let d = applyMealRoutine(structuredClone(EMPTY_DATA), MEAL_ROUTINES[1].id, MEAL_ROUTINES[1].meals);
+    d = addMeal(d, { date: "2026-12-27", name: "Jantar", time: "19:25" });
+    const { slots, extras } = dayPlan(d.nutrition, "2026-12-27");
+    expect(slots.find((s) => s.planned.name === "Jantar")?.log).toBeTruthy();
+    expect(extras).toHaveLength(0);
+  });
+});
